@@ -12,6 +12,7 @@ const DATU_FACTION := {"datu-0": "olive-rattan", "datu-1": "indigo-clay", "datu-
 const DATU_ATTACKS := { ## the rules give a Datu plain strikes: show ones that suit the weapon
 	"blade": ["bladeCut", "bladeThrust", "bladeSweep"], "spear": ["spearThrust", "spearSweep", "spearJab"], "shield": ["shieldCut", "shieldBash", "shieldCut"]}
 const BAR := 290.0 ## width of a health bar
+const CRAFT := 172.0 ## and of the bar under it, for the class skill
 const IVORY := Color("f7e7c6")
 
 var fighters: Array[Fighter] = []
@@ -35,6 +36,8 @@ var agreed := [] ## the pair seen when the fight was agreed
 var next_strike := 0
 var hp := [0.0, 0.0]
 var hp_shown := [0.0, 0.0]
+var earned := [0.0, 0.0] ## how full the bar of each class skill is
+var earned_shown := [0.0, 0.0]
 var picked := ["olive-rattan-blade-a", "indigo-clay-spear-b"]
 var choosing := 0
 var shown_action := ["", ""]
@@ -79,7 +82,8 @@ var pages: Array = []
 var message: Label
 var strip: Panel ## behind the message
 var trades: Array = [] ## what each one is
-var crafts: Array = [] ## the skill of the class, dim once it is used
+var crafts: Array = [] ## the skill of the class
+var wells: Array = [] ## and the bar that fills for it
 var quivers: Array = [] ## arrows and javelins left, or that somebody is hurt
 var banner: Label
 var plaque: Panel
@@ -150,7 +154,7 @@ func _stand(ids: Array, left: int) -> void:
 		elif fighters[i].id != ids[i]:
 			fighters[i].setup(ids[i], side)
 		fighters[i].facing = side
-	for one in [[hp, 0.0], [hp_shown, 0.0], [shown_action, ""], [blend_from, {}], [blend_age, 1.0], [walked, 0.0], [ammo, 0], [_aloft, false]]:
+	for one in [[hp, 0.0], [hp_shown, 0.0], [earned, 0.0], [earned_shown, 0.0], [shown_action, ""], [blend_from, {}], [blend_age, 1.0], [walked, 0.0], [ammo, 0], [_aloft, false]]:
 		one[0].resize(ids.size())
 		one[0].fill(one[1])
 
@@ -226,6 +230,8 @@ func _begin(again: bool) -> void:
 	for i in fighters.size():
 		hp[i] = units[i].max_hp
 		hp_shown[i] = hp[i]
+		earned[i] = 0.0
+		earned_shown[i] = 0.0
 		shown_action[i] = ""
 		blend_age[i] = 1.0
 		walked[i] = 0.0
@@ -917,6 +923,9 @@ func _call(at: Vector2, words: String, color: Color, size: int) -> void:
 func _impact(s: Dictionary) -> void:
 	var b: int = s.target
 	var side := fighters[s.actor].facing
+	if s.has("earned") and s.effect != "pickup":
+		for k in 2:
+			earned[[s.actor, b][k]] = s.earned[k]
 	var calm := 1.0 if teams.is_empty() else 0.35 # one blow among many stops nobody else
 	var heading := 0.0 if side > 0 else PI
 	if teams.is_empty():
@@ -1121,8 +1130,18 @@ func _build_hud() -> void:
 		var number := _label(back, Rect2(8, 0, BAR - 16, 22), 16, align)
 		number.add_theme_font_override("font", Lodge.BOLD)
 		bars.append([fill, ghost, number])
-		crafts.append(_label(plate, Rect2(20 if i == 0 else 130, 66, 180, 24), 15, align))
-		quivers.append(_label(plate, Rect2(204 if i == 0 else 20, 66, 106, 24), 15, other))
+		var well := Panel.new() # the skill's name stands in the bar that fills for it
+		well.position = Vector2(20 if i == 0 else 310 - CRAFT, 68)
+		well.size = Vector2(CRAFT, 21)
+		well.add_theme_stylebox_override("panel", _box(Color("150a06"), Color("6b4527"), 4))
+		plate.add_child(well)
+		var earns := ColorRect.new()
+		earns.position = Vector2(2, 2)
+		earns.size = Vector2(0, 17)
+		well.add_child(earns)
+		wells.append(earns)
+		crafts.append(_label(well, Rect2(8, -2, CRAFT - 16, 24), 15, align))
+		quivers.append(_label(plate, Rect2(202 if i == 0 else 20, 66, 108, 24), 15, other))
 	strip = Panel.new() # what just happened, readable on sand, mud and crowd alike
 	strip.add_theme_stylebox_override("panel", _box(Color("1d100bc8"), Color(0, 0, 0, 0), 8))
 	layer.add_child(strip)
@@ -1508,6 +1527,7 @@ func toggle_sound() -> void:
 func _hud(delta: float) -> void:
 	for i in fighters.size():
 		hp_shown[i] = maxf(hp[i], hp_shown[i] - delta * 14) if hp_shown[i] > hp[i] else hp[i]
+		earned_shown[i] = move_toward(earned_shown[i], earned[i], delta * (4.0 if earned[i] < earned_shown[i] else 1.2))
 	if teams:
 		many.advance()
 		return
@@ -1521,25 +1541,22 @@ func _hud(delta: float) -> void:
 		var low: bool = hp[i] > 0 and hp[i] * 4 <= full # a last quarter that beats like a heart
 		bars[i][0].color = Matchup.TINTS[Lodge.faction_of(picked[i])].lerp(Color("ff8a5c"), (0.5 + 0.5 * sin(time / 130.0)) * 0.7 if low else 0.0)
 		bars[i][2].text = "%d / %d" % [hp[i], full]
-		var ready_ := _skill_left(i)
-		_fit(crafts[i], _craft(i) + ("" if ready_ else ", used"), 15)
-		crafts[i].modulate = Color.WHITE if ready_ else Color(1, 1, 1, 0.62)
+		_fit(crafts[i], _craft(i), 15)
+		var wide: float = (CRAFT - 4) * earned_shown[i]
+		wells[i].size.x = wide
+		wells[i].position.x = 2.0 if i == 0 else CRAFT - 2 - wide
+		wells[i].color = skill_tint(earned_shown[i], time)
 		if fighters[i].type in RANGED and not picked[i] in DATU_FACTION:
 			_fit(quivers[i], "%d %s%s" % [ammo[i], "arrow" if fighters[i].type == "archer" else "javelin", "" if ammo[i] == 1 else "s"], 15)
 		else:
 			_fit(quivers[i], "Hurt" if sheet_hurt[i] else "", 15)
 
 
-## The skill everyone has once in a fight.
+## Dull while it fills, and glowing once the skill is ready.
+static func skill_tint(share: float, ms: float) -> Color:
+	return Color("96622a") if share < 0.999 else Color("d08a26").lerp(Color("ffc84a"), 0.5 + 0.5 * sin(ms / 110.0))
+
+
+## The skill of the class, or how a Datu leads.
 func _craft(i: int) -> String:
 	return BoutSim.SKILL_NAMES[BoutSim.LEADERSHIP[DATU_FACTION[picked[i]]] if picked[i] in DATU_FACTION else fighters[i].type]
-
-
-## Whether it can still come, as far as the fight has been shown.
-func _skill_left(i: int) -> bool:
-	var uses := 0
-	var guards: bool = fighters[i].type in ["shield", "staff"] and not picked[i] in DATU_FACTION # theirs answers an attack
-	for k in next_strike:
-		var s: Dictionary = strikes[k]
-		uses += int(s.actor != i and s.has("defense") if guards else s.actor == i and s.get("skill", "") != "")
-	return uses < (2 if sheets[i].skills.any(func(t): return t[3].has("again")) else 1)

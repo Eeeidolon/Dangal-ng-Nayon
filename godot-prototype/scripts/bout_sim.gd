@@ -22,21 +22,24 @@ const BASELINES := {"blade": [3, 2, 4, 3, 4, 2], "spear": [4, 2, 2, 3, 4, 3], "s
 ## Liksi, Bagsik, Loob, Lakas, Tatag. The same points mean the same numbers for everyone,
 ## so what a class is good and bad at comes from here. A Datu is even in all six.
 const PROFILES := {
-	"shield": [3, 1, 3, 9, 4, 10],
-	"skirmisher": [5, 10, 7, 3, 2, 3],
-	"spear": [7, 3, 2, 6, 6, 6],
-	"blade": [5, 3, 7, 4, 7, 4],
-	"heavy": [3, 1, 4, 3, 10, 9],
-	"brawler": [4, 7, 9, 2, 3, 5],
-	"staff": [7, 4, 3, 9, 3, 4],
-	"archer": [10, 6, 5, 2, 4, 3],
-	"javelin": [6, 5, 6, 2, 8, 3],
+	"shield": [3, 1, 2, 9, 5, 10],
+	"skirmisher": [6, 10, 6, 3, 2, 3],
+	"spear": [8, 3, 2, 6, 5, 6],
+	"blade": [4, 3, 9, 3, 7, 4],
+	"heavy": [3, 1, 5, 2, 10, 9],
+	"brawler": [4, 7, 8, 3, 3, 5],
+	"staff": [6, 5, 3, 10, 3, 3],
+	"archer": [10, 6, 4, 3, 4, 3],
+	"javelin": [7, 5, 4, 3, 8, 3],
 	"datu": [5, 5, 5, 5, 5, 5],
 }
 ## Damage of the class's weapon in average hands (5 Lakas).
-const WEIGHT := {"shield": 10.73, "skirmisher": 7.56, "spear": 11.24, "blade": 12.46, "heavy": 14.58, "brawler": 8.24, "staff": 9.03, "archer": 7.97, "javelin": 7.51, "datu": 11.6}
-## What each point of Lakas adds to the damage.
-const MIGHT := 0.075
+const WEIGHT := {"shield": 12.6, "skirmisher": 7.7, "spear": 13.89, "blade": 16.55, "heavy": 18.88, "brawler": 8.52, "staff": 9.68, "archer": 8.54, "javelin": 8.48, "datu": 15.4}
+## What a point is worth: two more of any attribute win about 60 of 100 fights that would
+## otherwise be even, whoever has them. Lakas and Tatag multiply, so a point is worth as much
+## to the weak as to the strong.
+const MIGHT := 1.055
+const HARDY := 1.05
 ## Heavy weapons strike rarely and light ones often: the time between attacks, against the
 ## live game's. It makes up for the damage of a hit, so that no class is worse off.
 const PACE := {"shield": 0.976, "skirmisher": 0.677, "spear": 1.277, "blade": 1.259, "heavy": 1.453, "brawler": 0.749, "staff": 0.837, "archer": 1.096, "javelin": 0.835, "datu": 1.0}
@@ -101,15 +104,22 @@ const LEADERSHIP := {"olive-rattan": "rally", "indigo-clay": "measuredCounter", 
 ## lost from dodging and from blocking when the opponent strikes from close by, "pace"
 ## the time to draw, "ammo" how many are carried. A javelin hits harder than an arrow.
 const RANGED := {
-	"archer": {"close": 0.70, "shot": 1.35, "caught": [0.06, 0.05], "pace": 0.8, "ammo": 6},
-	"javelin": {"close": 0.65, "shot": 2.15, "caught": [0.04, 0.04], "pace": 0.8, "ammo": 5},
+	"archer": {"close": 0.70, "shot": 1.35, "caught": [0.06, 0.05], "pace": 0.55, "ammo": 6},
+	"javelin": {"close": 0.75, "shot": 2.15, "caught": [0.04, 0.04], "pace": 0.52, "ammo": 5},
 }
 const MOST := 0.7 ## of the full health is the most one shot can take
 ## Who is hard to shoot: a long shaft knocks shots aside, a blade cuts some down, and an
 ## archer knows when to step aside. Added to blocking, for archers to dodging.
-const AGAINST_SHOTS := {"spear": 0.16, "blade": 0.08, "archer": 0.16, "brawler": 0.12, "skirmisher": 0.08}
+const AGAINST_SHOTS := {"spear": 0.2, "blade": 0.08, "archer": 0.16, "brawler": 0.12, "skirmisher": 0.04, "heavy": 0.06}
 ## And who is easy to: slow and heavy, an arrow that gets past the guard strikes true.
 const ARROWS := {"shield": 1.3, "heavy": 1.3}
+## The class skill is earned: a bar fills with every hit given and taken and every attack
+## turned away, measured by the health at stake, so that light and heavy weapons earn alike.
+## When it is full the skill comes at the next good moment, and the bar begins anew.
+const EARNS := {"land": 1.1, "taken": 0.8, "guard": 1.1}
+## How readily each class earns its own, so that all of them get to show it.
+const EAGER := {"shield": 0.86, "skirmisher": 1.72, "spear": 1.08, "blade": 1.54, "heavy": 2.03, "brawler": 1.25, "staff": 0.8, "archer": 2.29, "javelin": 2.84, "datu": 1.4}
+const WILL := 0.06 ## what each point of Loob above or below 5 changes in that
 static var live := false ## true plays by the live game's rules, for tests/parity.gd
 
 var _seed: int
@@ -153,9 +163,8 @@ var landed := [0, 0] ## hits so far
 var taken := [0, 0]
 var rest := [0.0, 0.0] ## what rounding left over, kept for the next hit: a tenth more counts for small hits too
 var after := ["", ""] ## what just happened to each: block, dodge or missed
+var bar := [0.0, 0.0] ## how far the skill is earned; a full bar shows as a skill not yet used
 var breath := [true, true] ## Last Breath not used yet
-var back_at := [INF, INF] ## when Mastery returns the class skill
-var mastered := [false, false]
 var foe := [1, 0] ## who each of them is up against right now
 var keep_last := [-1, -1] ## last javelin against a bow: 1 keeps it for a thrust
 
@@ -170,6 +179,7 @@ func _init(pair: Array, seed_value: int) -> void:
 	for i in 2:
 		for skill in pair[i].get("skills", []):
 			talents[i].append(skill[3].merged({"name": skill[0]}))
+	used_skill = [not live, not live]
 	pos = _drift_positions(0.0)
 	ammo = [_ranged(0), _ranged(1)]
 	if ammo[0] or ammo[1]: # against a bow or javelin the others have to walk in first
@@ -242,19 +252,20 @@ static func _numbers(f: Dictionary, base: Dictionary, stance: Dictionary, own: A
 	var well: float = (Care.HURT_FORCE if f.get("hurt", false) else 1.0) * f.get("force", 1.0)
 	var arms: Array = f.get("arms", [0, 0]) # tiers of the weapon and the guard
 	return {
-		"max_hp": js_round((32 + p[5] * 2.4) * well * (1 + PLATE * arms[1])),
-		"attack": (1 + EDGE * arms[0]) * well * WEIGHT[kind] * stance.force * (1 + (p[4] - 5) * MIGHT),
+		"max_hp": js_round(44 * HARDY ** (p[5] - 5) * well * (1 + PLATE * arms[1])),
+		"attack": (1 + EDGE * arms[0]) * well * WEIGHT[kind] * stance.force * MIGHT ** (p[4] - 5),
 		"accuracy": (p[0] - 5) * 0.025 + (ground if shoots else 0.0),
-		"combo_force": 1 + (p[2] - 5) * 0.05,
+		"combo_force": 1 + (p[2] - 5) * 0.09,
 		"dodge": maxf(0.03, (0.03 + p[1] * 0.026 + stance.defense + (ground if ground < 0 and not shoots else 0.0)) * well),
 		"guard": maxf(0.05, (0.04 + p[3] * 0.026 + stance.defense + maxf(0, ground)) * well),
 		"interval": js_round(maxf(900, base.interval * PACE[kind] * stance.tempo / well)),
 		"windup": js_round(maxf(220, base.windup * stance.tempo / well)),
 		"recovery": js_round(maxf(520, base.recovery * stance.tempo / well)),
 		"reach": base.reach,
-		"shot_force": 1 + (p[2] - 5) * 0.04 if shoots else 1.0, # fierceness gives a shot force
-		"draw": clampf(1 - (p[2] - 5) * 0.07, 0.5, 1.3) * RANGED[kind].pace if shoots else 1.0, # and hurries it
-		"pressure": 0.095 + (p[2] - 5) * 0.03 + stance.pressure,
+		"shot_force": 1 + (p[2] - 5) * 0.025 if shoots else 1.0, # fierceness gives a shot force
+		"draw": clampf(1 - (p[2] - 5) * 0.045, 0.6, 1.3) * RANGED[kind].pace if shoots else 1.0, # and hurries it
+		"will": EAGER[kind] * (1 + (p[3] - 5) * WILL),
+		"pressure": 0.095 + (p[2] - 5) * 0.055 + stance.pressure,
 	}
 
 
@@ -278,18 +289,11 @@ func simulate() -> Dictionary:
 		if not follow or combos[a] != null:
 			combos[a] = null
 			_recover(a)
-		for i in 2: # Mastery: the class skill comes back once
-			if used_skill[i] and not mastered[i] and _has(i, "again"):
-				if back_at[i] == INF:
-					back_at[i] = at + _sum(i, "self", "again")
-				elif at >= back_at[i]:
-					mastered[i] = true
-					used_skill[i] = false
 		if _handle_ranged(a, b, follow):
 			continue
 
 		var skill: String = follow.get("skill", "") if follow else ""
-		if datu[a] and not used_skill[a] and at >= 4500:
+		if datu[a] and not used_skill[a] and (not live or at >= 4500):
 			used_skill[a] = true
 			skill = LEADERSHIP[fighters[a].faction]
 			if skill != "breakingArc":
@@ -313,7 +317,7 @@ func simulate() -> Dictionary:
 			next_attack[b] = maxf(next_attack[b], at + 1000)
 			if thrust.effect == "hit":
 				next_attack[a] += 650
-			elif thrust.effect == "dodge" and _ready_skill(a, "skirmisher") and _below_half(a):
+			elif thrust.effect == "dodge" and _ready_skill(a, "skirmisher") and (not live or _below_half(a)):
 				_queue_counter(a, b)
 			elif thrust.effect == "dodge" and _trait(a, "skirmisher"):
 				_prepare_counter(a)
@@ -322,13 +326,13 @@ func simulate() -> Dictionary:
 			continue
 
 		var breaking := false
-		if not (follow and follow.has("skill")) and _ready_skill(a, "blade") and attacks_blocked[a] >= 2:
+		if not (follow and follow.has("skill")) and _ready_skill(a, "blade") and (not live or attacks_blocked[a] >= 2):
 			used_skill[a] = true
 			breaking = true
-		var opening: bool = not follow and step == 1 and _ready_skill(a, "spear") and last_contact == -INF
+		var opening: bool = not follow and step == 1 and _ready_skill(a, "spear") and (not live or last_contact == -INF)
 		if opening:
 			used_skill[a] = true
-		if skill == "" and not used_skill[a] and (pending[a] != null or (_trait(a, "heavy") and attack_turns[a] > 0 and step == 1)):
+		if skill == "" and not used_skill[a] and (pending[a] != null or step == 1 and (_trait(a, "heavy") and attack_turns[a] > 0 or _trait(a, "brawler") and not live)):
 			used_skill[a] = true
 			skill = fighters[a].type
 		if skill == "":
@@ -358,7 +362,7 @@ func simulate() -> Dictionary:
 			return _result(a, swing.knockout)
 		if not follow and not skill and not countering and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
 			_consider_combo(a, b, step, swing.effect)
-		if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and _below_half(b):
+		if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and (not live or _below_half(b)):
 			_queue_counter(b, a)
 		elif swing.effect == "dodge":
 			_prepare_counter(b)
@@ -402,6 +406,30 @@ func _sum(i: int, on: String, key: String, now := {}, why = null) -> float:
 func _hasten(i: int, ms: float) -> void:
 	if ms > 0 and next_attack[i] > at + units[i].recovery:
 		next_attack[i] = maxf(forced_until[i], maxf(at + units[i].recovery, next_attack[i] - ms))
+
+
+## What a blow brings towards the skills of both.
+func _earn(a: int, b: int, effect: String, damage: float) -> void:
+	if live:
+		return
+	if effect == "hit":
+		_fill_bar(a, EARNS.land * damage / units[b].max_hp)
+		_fill_bar(b, EARNS.taken * damage / units[b].max_hp)
+	else:
+		_fill_bar(b, EARNS.guard * units[a].attack * 0.43 / units[b].max_hp)
+
+
+func _fill_bar(i: int, share: float) -> void:
+	if not used_skill[i]:
+		return
+	bar[i] += share * units[i].will * (1 + _sum(i, "self", "fill"))
+	if bar[i] >= 1:
+		bar[i] = 0.0
+		used_skill[i] = false
+
+
+func earned(i: int) -> float:
+	return bar[i] if used_skill[i] else 1.0
 
 
 func _ready_skill(i: int, type: String) -> bool:
@@ -523,10 +551,10 @@ func _handle_ranged(i: int, j: int, queued) -> bool:
 				keep_last[i] = int(rng() < 0.5)
 			if keep_last[i]:
 				return false
-	var draw: float = js_round((units[i].windup if used_skill[i] else 700) * units[i].draw)
+	var draw: float = js_round((units[i].windup if used_skill[i] else 700) * units[i].draw * (1.0 if live else _tempo(i)))
 	var flight: float = mini(410, js_round(apart * 2.1))
 	_queue({"actor": i, "at": at + draw + flight, "draw": draw, "flight": flight})
-	next_attack[i] = at + draw + flight + maxf(520, js_round(units[i].recovery * units[i].draw))
+	next_attack[i] = at + draw + flight + maxf(520, js_round(units[i].recovery * units[i].draw)) * (1.0 if live else _tempo(i))
 	return true
 
 
@@ -721,7 +749,7 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 		_queue({"at": at + 480, "actor": b, "skill": "staff"})
 		next_attack[b] = maxf(next_attack[b], at + 1150)
 		return {"effect": "block", "defense": "staff"}
-	if _ready_skill(b, "shield") and _below_half(b):
+	if _ready_skill(b, "shield") and (not live or _below_half(b)):
 		used_skill[b] = true
 		attacks_blocked[a] += 1
 		var stopped := _blocked(a, b, step, e)
@@ -738,9 +766,11 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 	var wary: float = AGAINST_SHOTS.get(target_type, 0.0) if shot and not live else 0.0
 	var jab_vs_brawler: bool = target_type == "brawler" and id in ["spearCloseJab", "spearJab"]
 	var thrust_vs_blade := id == "spearThrust" and target_type == "blade"
-	var dodge: float = maxf(0.03, units[b].dodge - units[a].accuracy - (0.15 if precise else 0.0) \
+	var nimble: float = (units[b].dodge - units[a].accuracy - (0.15 if precise else 0.0) \
 		+ (-0.06 if skill == "archer" else (0.05 if id == "quickShot" else 0.0)) - (0.04 if jab_vs_brawler else (0.055 if thrust_vs_blade else 0.0)) \
 		- sure - caught[0] + (wary if target_type == "archer" else 0.0) + _sum(b, "def", "dodge", now))
+	var dodge := maxf(0.03, nimble)
+	var past := 0.0 if live else dodge - nimble # sharpness that no dodge needs finds the gap in a guard
 	if roll < dodge:
 		pressure[a] = null
 		after[a] = "missed"
@@ -769,7 +799,7 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 		return {"effect": "dodge", "push": true} if shove else {"effect": "dodge"}
 
 	var brace := 0.055 if target_type == "blade" and _trait(a, "javelin") and not shot else (0.12 if target_type == "staff" and _trait(a, "blade") and step > 1 else 0.0)
-	var blocked: bool = roll < dodge + maxf(0.03, units[b].guard + brace - penalty - sure - caught[1] + (wary if target_type != "archer" else 0.0) + _sum(b, "def", "block", now) - (0.15 if precise else 0.0)) + (0.07 if at < rally_until[b] else 0.0)
+	var blocked: bool = roll < dodge + maxf(0.03, units[b].guard + brace - past - penalty - sure - caught[1] + (wary if target_type != "archer" else 0.0) + _sum(b, "def", "block", now) - (0.15 if precise else 0.0)) + (0.07 if at < rally_until[b] else 0.0)
 	if blocked:
 		attacks_blocked[a] += 1
 		_blocked(a, b, step, e)
@@ -952,7 +982,9 @@ func _record(a: int, b: int, effect: String, text: String, detail := {}) -> void
 		text += " %s!" % skill
 	if detail.has("saved"):
 		text += " %s stays up with %s." % [fighters[b].name, detail.saved]
-	events.append({"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate()}.merged(detail))
+	if effect in ["hit", "block", "dodge"]:
+		_earn(a, b, effect, detail.get("damage", 0))
+	events.append({"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate(), "earned": [earned(a), earned(b)]}.merged(detail))
 
 
 # arenaPositions() in the original; also the opening places.

@@ -86,7 +86,9 @@ static func facts(pair: Array) -> Array:
 		out[1][2].append(roundi(hit[0] * 10))
 		var wait: float = me.recovery + maxf(150, me.interval - me.recovery) * 0.975
 		if BoutSim.RANGED.has(pair[i].type) and not pair[i].get("isDatu", false): # draw, flight and rest
-			wait = 700 * me.draw + 200 + maxf(520, me.recovery * me.draw)
+			wait = 700 * me.draw + 420 + maxf(520, me.recovery * me.draw)
+		if pair[i].type == "heavy": # a Crushing Blow that misses takes long to recover from
+			wait += 380
 		for t in pair[i].skills:
 			wait = me.recovery + (wait - me.recovery) * t[3].get("tempo", 1.0) if wait > me.recovery else wait
 		var dodged: float = maxf(0.03, foe.dodge - me.accuracy)

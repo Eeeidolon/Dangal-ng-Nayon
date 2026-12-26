@@ -41,6 +41,7 @@ godot --headless --path . --script tests/team_rules.gd -- 200   # many against m
 godot --headless --path . --script tests/clash.gd -- 0 7   # and as shown: nobody jumps, every blow reaches, a replay is the same
 godot --headless --path . --script tests/care.gd   # days, gold, injuries and healing beds
 godot --headless --path . --script tests/season.gd -- 0 40   # the campaign's rules, saves and whole seasons (other part numbers: other seasons)
+godot --headless --path . --script tests/idle.gd   # nobody stands about in a team battle
 godot --path . --script tests/season_screens.gd -- 0 [folder] [seed]   # plays all three seasons by their buttons (0, 1 or 2: the village); after the seed "rain" or "six" starts in Tag-ulan, "harvest" or "third" in Tag-ani with eight fighters
 godot --path . --script tests/lodge.gd -- /tmp   # presses the mandirigma screens and takes pictures
 godot --headless --path . --script tests/soak.gd -- 1 171             # whole fights at 60 fps, every fighter

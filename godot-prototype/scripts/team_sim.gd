@@ -16,7 +16,9 @@ const BEHIND := 170.0 ## how much farther away an archer behind the others seems
 const REEL := 300.0
 ## Damage against that of a duel. Where many fight, someone else keeps the opponent of a bow
 ## or a javelin busy, and whoever has to get close is struck from two sides.
-const CROWD := {"javelin": 0.63, "archer": 0.8, "skirmisher": 1.21, "blade": 1.16, "brawler": 1.13, "heavy": 1.06, "staff": 1.08, "spear": 1.03, "shield": 1.0}
+const CROWD := {"javelin": 0.75, "archer": 0.8, "skirmisher": 1.33, "blade": 1.22, "brawler": 1.22, "heavy": 0.96, "staff": 1.09, "spear": 0.95, "shield": 1.03}
+## A javelin still hits harder than an arrow there, so its thrower takes longer between two.
+const REST := {"javelin": 3.0, "archer": 1.0}
 const NEAR := 330.0 ## how far a Datu's call carries
 
 var size := 0 ## how many are on the left; the rest are on the right
@@ -55,11 +57,11 @@ func _init(everyone: Array, left: int, seed_value: int) -> void:
 	datu = everyone.map(func(f): return f.get("isDatu", false))
 	talents = everyone.map(func(f): return f.get("skills", []).map(func(skill): return skill[3].merged({"name": skill[0]})))
 	ammo = range(many).map(_ranged)
-	for each in [["used_skill", false], ["attacks_blocked", 0], ["attack_turns", 0], ["combos", null], ["pressure", null],
+	for each in [["used_skill", true], ["bar", 0.0], ["attacks_blocked", 0], ["attack_turns", 0], ["combos", null], ["pressure", null],
 			["forced_until", 0.0], ["zone_until", 0.0], ["retreat_ready", 0.0], ["focused", false], ["opening_until", 0.0],
 			["counter_ready", 0.0], ["counter_opening", false], ["counter_until", 0.0], ["shove_ready", 0.0], ["push_immune", 0.0],
 			["threat_at", -INF], ["rally_until", 0.0], ["measured", null], ["facing", 1.0], ["interrupted", 0], ["pending", null],
-			["landed", 0], ["taken", 0], ["rest", 0.0], ["after", ""], ["breath", true], ["back_at", INF], ["mastered", false],
+			["landed", 0], ["taken", 0], ["rest", 0.0], ["after", ""], ["breath", true],
 			["keep_last", -1], ["foe", 0], ["pos", null], ["aims", -1], ["acts", null], ["struck", -INF], ["own", -INF],
 			["shoves", null], ["ready_at", INF], ["last_touch", -INF], ["errands", null], ["reeling", -INF], ["speeds", Vector2.ZERO], ["leads", 480.0]]:
 		var list := []
@@ -198,6 +200,9 @@ func _post(i: int, j: int) -> Vector2:
 	var here := int(from > 0)
 	if beside[here] > beside[1 - here]: # room on the other side
 		here = 1 - here
+	var out: float = places[j].x + (1 if here else -1) * _gap_to(i) * 0.6
+	if out > SAND.end.x or out < SAND.position.x: # no ground there
+		here = 1 - here
 	var lane: float = [0.0, 1.0, -1.0][beside[here] % 3] * LANE
 	var y := clampf(places[j].y + lane, SAND.position.y, SAND.end.y)
 	return Vector2(places[j].x + (1 if here else -1) * _gap_to(i), y)
@@ -236,7 +241,7 @@ func _decide(i: int) -> void:
 		var way: Vector2 = places[j] - places[i]
 		if absf(way.x) < 150 or absf(way.x) > 620 or absf(way.y) > absf(way.x) * 0.3:
 			return
-		draw = maxf(520, js_round((units[i].windup if used_skill[i] else 700) * units[i].draw))
+		draw = maxf(520, js_round((units[i].windup if used_skill[i] else 700) * units[i].draw * _tempo(i)))
 		flight = clampf(way.length() / 4 * 2.1, 170, 410)
 		lead = maxf(lead, draw) + flight
 	elif not forced and places[i].distance_to(_post(i, j)) > 85:
@@ -274,17 +279,11 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 	focused[a] = true
 	if not follow:
 		_recover(a)
-	if used_skill[a] and not mastered[a] and _has(a, "again"):
-		if back_at[a] == INF:
-			back_at[a] = at + _sum(a, "self", "again")
-		elif at >= back_at[a]:
-			mastered[a] = true
-			used_skill[a] = false
 	if shot:
 		pending[a] = {"draw": shot[0], "flight": shot[1]}
-		next_attack[a] = at + maxf(520, js_round(units[a].recovery * units[a].draw))
+		next_attack[a] = at + maxf(520, js_round(units[a].recovery * units[a].draw)) * REST[fighters[a].type] * _tempo(a)
 	var skill: String = follow.get("skill", "") if follow else ""
-	if datu[a] and not used_skill[a] and at >= 6500:
+	if datu[a] and not used_skill[a]:
 		used_skill[a] = true
 		skill = LEADERSHIP[fighters[a].faction]
 		if skill != "breakingArc":
@@ -308,19 +307,19 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 			return
 		if thrust.effect == "hit":
 			next_attack[a] += 650
-		elif thrust.effect == "dodge" and _ready_skill(a, "skirmisher") and _below_half(a):
+		elif thrust.effect == "dodge" and _ready_skill(a, "skirmisher"):
 			_queue_counter(a, b)
 		elif thrust.effect == "dodge" and _trait(a, "skirmisher"):
 			_prepare_counter(a)
 		return
 	var breaking := false
-	if not (follow and follow.has("skill")) and _ready_skill(a, "blade") and attacks_blocked[a] >= 2:
+	if not (follow and follow.has("skill")) and _ready_skill(a, "blade"):
 		used_skill[a] = true
 		breaking = true
-	var opening: bool = not follow and step == 1 and _ready_skill(a, "spear") and last_contact == -INF
+	var opening: bool = not follow and step == 1 and _ready_skill(a, "spear")
 	if opening:
 		used_skill[a] = true
-	if skill == "" and not used_skill[a] and (pending[a] != null or (_trait(a, "heavy") and attack_turns[a] > 0 and step == 1)):
+	if skill == "" and not used_skill[a] and (pending[a] != null or step == 1 and (_trait(a, "heavy") or _trait(a, "brawler"))):
 		used_skill[a] = true
 		skill = fighters[a].type
 	if skill == "":
@@ -340,7 +339,7 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 		return
 	if not follow and not skill and not countering and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
 		_consider_combo(a, b, step, swing.effect)
-	if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and _below_half(b) and not shot:
+	if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and not shot:
 		_queue_counter(b, a)
 	elif swing.effect == "dodge":
 		_prepare_counter(b)
@@ -362,7 +361,9 @@ func _record(a: int, b: int, effect: String, text: String, detail := {}) -> void
 		measured[b].ready = true
 	if effect == "down":
 		return
-	var e := {"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate(), "n": events.size()}.merged(detail)
+	if effect in ["hit", "block", "dodge"]:
+		_earn(a, b, effect, detail.get("damage", 0))
+	var e := {"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate(), "earned": [earned(a), earned(b)], "n": events.size()}.merged(detail)
 	events.append(e)
 	if effect in ["spared", "killed", "fatal"]:
 		falls[b] = {"t": at, "how": effect, "by": a}
@@ -451,8 +452,13 @@ func _walk_on(i: int, dt: float) -> void:
 	var j: int = aims[i]
 	if errands[i] != null:
 		var item: Dictionary = errands[i]
-		goal = item.lie - Vector2(looks[i] * 30, -4)
-		if places[i].distance_to(goal) < 8:
+		if clock > item.until or _threat(i) >= 0: # not worth it any more
+			errands[i] = null
+			item.erase("taken")
+			ready_at[i] = INF
+			return
+		goal = _inside(item.lie - Vector2(looks[i] * 30, -4)) # shots may lie where nobody can stand
+		if places[i].distance_to(goal) < 10:
 			_take(i, item)
 			return
 	elif j < 0:
@@ -487,7 +493,7 @@ func _walk_on(i: int, dt: float) -> void:
 	if way_.length() < 5:
 		wish = Vector2.ZERO
 	var v: Vector2 = (speeds[i] as Vector2).lerp(wish, 1 - exp(-dt * 9))
-	places[i] += v * dt
+	places[i] = _inside(places[i] + v * dt)
 
 
 func _inside(p: Vector2) -> Vector2:
@@ -513,7 +519,9 @@ func _turn_to(i: int) -> void:
 	if falls.has(i) and clock > falls[i].t - 250:
 		return
 	var s = acts[i]
-	if s != null and s.effect != "pickup":
+	if errands[i] != null or s != null and s.effect == "pickup":
+		pass
+	elif s != null:
 		looks[i] = s.side
 	else:
 		var from := aims[i] as int
@@ -583,7 +591,10 @@ func _fetch(i: int) -> bool:
 	if best == null:
 		return false
 	best.taken = INF
+	best.until = clock + 4000
 	errands[i] = best
+	if absf(best.lie.x - places[i].x) > 4: # eyes on it until it is picked up
+		looks[i] = signf(best.lie.x - places[i].x)
 	return true
 
 

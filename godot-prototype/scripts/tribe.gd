@@ -7,8 +7,8 @@ extends RefCounted
 const ATTRIBUTES := [
 	["Talas", "Sharpness", "Attacks are harder to dodge"],
 	["Liksi", "Agility", "Dodges more often"],
-	["Bagsik", "Fierceness", "Longer, harder combos"],
-	["Loob", "Inner will", "Blocks more often"],
+	["Bagsik", "Fierceness", "More and harder combos"],
+	["Loob", "Inner will", "Blocks more, skills sooner"],
 	["Lakas", "Strength", "Hits harder"],
 	["Tatag", "Endurance", "More health"],
 ]

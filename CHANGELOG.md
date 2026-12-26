@@ -1,5 +1,13 @@
 # Change history
 
+## 2026-12-26 — Godot prototype: skills earned by a bar, and everything balanced anew
+
+- The class skill is no longer used once per fight. A bar under each name fills with hits given and taken, blocks and dodges, faster with more Loob; when it is full the skill comes at the next good moment and the bar begins again. In team battles it stands under the health of each fighter. Mastery now fills the bar faster.
+- Attributes, damage, attack speed and skills were tuned together. All classes keep 30 points and their character, and two points of any attribute are now worth about the same. A usual hit is about 3 for Skirmisher and Brawler, 4 for Staff, 5 for Shield, 6 for Spear, 7 for an arrow, 8 for Blade, 10 for a javelin and 11 for Heavy.
+- Most talents have new values, because a few were far better than the rest. Faster drawing from talents now works for bows and javelins. Datus, who won only a quarter of their duels, now win a little more than half.
+- Fixed: in team battles archers and javelin throwers could stand still for the rest of the fight, trying to reach a spent arrow at the edge of the arena. They now reach it, and leave it when someone attacks or it takes too long. Attackers no longer wait for a place beyond the edge.
+- Validation: duel parity with the live game (8,100 bouts, none differ); 67,000 duels between plain classes (49 to 51 percent each); 38,000 between the prototype's fighters with random talents at levels 1 to 20 (42 to 62 percent per class); team battles of two to five; a new check that nobody stands idle; shown numbers against simulated fights; simulated campaigns; all seasons through their screens; fight-screen overlap checks; and the packed page in Chromium.
+
 ## 2026-12-26 — Godot prototype: main menu and team battles
 
 - The game opens with a main menu: Campaign, Quick Battle and, smaller, the Free Village (the former Quick Fight, with its levels, gold and injuries kept).

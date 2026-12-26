@@ -152,11 +152,11 @@ func fill(ids: Array) -> void:
 			name_.add_theme_constant_override("outline_size", 4)
 			main._fit(name_, main.NAMES[ids[i]], 14)
 			var bars := []
-			for tint in [Color("150a06"), Color("f0c987"), LEFT_ if which == 0 else RIGHT_]:
+			for part in [[Color("150a06"), 89, 13], [Color("f0c987"), 90, 6], [LEFT_ if which == 0 else RIGHT_, 90, 6], [Color.WHITE, 97, 4]]:
 				var bar := ColorRect.new()
-				bar.color = tint
-				bar.position = Vector2(7, 91)
-				bar.size = Vector2(TILE - 14, 10)
+				bar.color = part[0]
+				bar.position = Vector2(7, part[1])
+				bar.size = Vector2(TILE - 14, part[2])
 				tile.add_child(bar)
 				bars.append(bar)
 			tiles.append([tile, bars])
@@ -169,6 +169,8 @@ func advance() -> void:
 		var full: float = main.units[i].max_hp
 		for k in 2:
 			tiles[i][1][k + 1].size.x = (TILE - 14) * (main.hp_shown[i] if k == 0 else main.hp[i]) / full
+		tiles[i][1][3].size.x = (TILE - 14) * main.earned_shown[i]
+		tiles[i][1][3].color = main.skill_tint(main.earned_shown[i], main.time)
 		tiles[i][0].modulate = Color.WHITE if up(i) else Color(0.5, 0.45, 0.45, 0.8)
 
 
@@ -190,5 +192,6 @@ func _bars() -> void:
 		var f: Fighter = main.fighters[i]
 		var share: float = main.hp[i] / float(main.units[i].max_hp)
 		var at := (f.position + Vector2(-27, -172 * f.tall - f.pose.air * Fighter.ART)).round()
-		over.draw_rect(Rect2(at - Vector2(2, 2), Vector2(58, 11)), Color("1a0c07"))
-		over.draw_rect(Rect2(at, Vector2(54 * share, 7)), LEFT_ if sim.side(i) == 0 else RIGHT_)
+		over.draw_rect(Rect2(at - Vector2(2, 2), Vector2(58, 14)), Color("1a0c07"))
+		over.draw_rect(Rect2(at, Vector2(54 * share, 6)), LEFT_ if sim.side(i) == 0 else RIGHT_)
+		over.draw_rect(Rect2(at + Vector2(0, 7), Vector2(54 * main.earned_shown[i], 3)), main.skill_tint(main.earned_shown[i], main.time))

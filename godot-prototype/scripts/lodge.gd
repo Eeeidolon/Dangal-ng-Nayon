@@ -546,7 +546,7 @@ func _fighter_page() -> void:
 		_picture(body, art("shield%d%d" % [f, 2 if k < known.size() else 0]), at, 1.8)
 		if k < known.size():
 			_picture(body, icon(known[k][2]), at + Vector2(12, 12), 1.8, Color("ffe9b0"))
-	_text(body, Rect2(670, 648, 250, 24), "%s" % (BoutSim.SKILL_NAMES[BoutSim.LEADERSHIP[["olive-rattan", "indigo-clay", "rust-sand"][f]]] if leads else BoutSim.SKILL_NAMES[type]) + ", once per fight", 16, STRAW)
+	_text(body, Rect2(670, 648, 250, 24), "%s" % (BoutSim.SKILL_NAMES[BoutSim.LEADERSHIP[["olive-rattan", "indigo-clay", "rust-sand"][f]]] if leads else BoutSim.SKILL_NAMES[type]) + ", when its bar is full", 16, STRAW)
 
 	_board(body, Rect2(950, 398, 318, 310))
 	_text(body, Rect2(982, 422, 240, 32), "Attacks", 24, GOLD, BOLD)

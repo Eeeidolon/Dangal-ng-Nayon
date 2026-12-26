@@ -22,158 +22,158 @@ const MOVES := {
 }
 
 const BREATH := ["Huling Hininga", "Last Breath", "hininga", {"on": "self", "breath": true}]
-const MASTER := ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "again": 5000, "mighty": 0.35}]
+const MASTER := ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.3, "mighty": 0.35}]
 const HIDE := ["Balat Kalabaw", "Carabao Hide", "kalabaw", {"on": "def", "less": 0.08}]
 
 ## Class -> paths: name, English, aim, the three attributes of its small steps, skills.
 const TREES := {
 	"shield": [
 		["Muog", "Fortress", "Nothing gets past the shield", [5, 3, 4], [
-			["Tindig", "Firm Stance", "tindig", {"on": "def", "step": 2, "block": 0.14}], HIDE,
-			["Pader", "The Wall", "wall", {"on": "def", "low": true, "block": 0.10}], BREATH]],
+			["Tindig", "Firm Stance", "tindig", {"on": "def", "step": 2, "block": 0.16}], ["Balat Kalabaw", "Carabao Hide", "kalabaw", {"on": "def", "less": 0.09}],
+			["Pader", "The Wall", "wall", {"on": "def", "low": true, "block": 0.12}], BREATH]],
 		["Ganti", "Payback", "Every caught blow is answered", [3, 4, 5], [
-			["Bangga", "Ram", "shield", {"on": "land", "with": "bash", "stun": 380}],
-			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 0.35}],
-			["Sagot", "Quick Answer", "bawi", {"on": "block", "hasten": 420}], MASTER]],
+			["Bangga", "Ram", "shield", {"on": "land", "with": "bash", "stun": 470}],
+			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 0.33}],
+			["Sagot", "Quick Answer", "bawi", {"on": "block", "hasten": 1050}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.35, "mighty": 0.41}]]],
 		["Talim", "The Edge", "The sword behind the shield", [4, 0, 2], [
-			["Matalas", "Keen Edge", "blade", {"on": "atk", "with": "swordcut", "dmg": 0.20}],
-			["Siwang", "The Gap", "target", {"on": "atk", "with": "swordcut", "sure": 0.07}],
-			["Sunod", "Follow Through", "bagsik", {"on": "self", "combo": 0.18}],
-			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.35}]]],
+			["Matalas", "Keen Edge", "blade", {"on": "atk", "with": "swordcut", "dmg": 0.19}],
+			["Siwang", "The Gap", "target", {"on": "atk", "with": "swordcut", "sure": 0.05}],
+			["Sunod", "Follow Through", "bagsik", {"on": "self", "combo": 0.3}],
+			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.47}]]],
 	],
 	"spear": [
 		["Layo", "Distance", "Keep them at the point of the spear", [0, 4, 3], [
-			["Habang Sibat", "Long Reach", "spear", {"on": "atk", "with": "thrust", "sure": 0.05}],
-			["Tuhog", "Skewer", "dugo", {"on": "atk", "with": "thrust", "dmg": 0.18}],
+			["Habang Sibat", "Long Reach", "spear", {"on": "atk", "with": "thrust", "sure": 0.03}],
+			["Tuhog", "Skewer", "dugo", {"on": "atk", "with": "thrust", "dmg": 0.08}],
 			["Harang", "Bar the Way", "hand", {"on": "land", "with": "thrust", "stun": 380}], MASTER]],
 		["Hampas", "The Swing", "Dangerous even up close", [4, 2, 0], [
-			["Pihit", "Pivot", "bawi", {"on": "self", "tempo": 0.92}],
-			["Hampas", "Hard Swing", "bagsik", {"on": "atk", "with": "close", "dmg": 0.30}],
-			["Masikip", "Tight Quarters", "target", {"on": "atk", "with": "close", "sure": 0.14}],
-			["Buhawi", "Whirlwind", "bagyo", {"on": "atk", "every": 3, "dmg": 0.50}]]],
+			["Pihit", "Pivot", "bawi", {"on": "self", "tempo": 0.8}],
+			["Hampas", "Hard Swing", "bagsik", {"on": "atk", "with": "close", "dmg": 1.07}],
+			["Masikip", "Tight Quarters", "target", {"on": "atk", "with": "close", "sure": 0.3}],
+			["Buhawi", "Whirlwind", "bagyo", {"on": "atk", "every": 3, "dmg": 0.39}]]],
 		["Tambo", "The Reed", "Bend and do not break", [1, 5, 3], [
 			["Yuko", "Bend", "liksi", {"on": "def", "high": true, "dodge": 0.06}],
-			["Igkas", "Spring Back", "bolt", {"on": "atk", "after": "dodge", "dmg": 0.45}], HIDE, BREATH]],
+			["Igkas", "Spring Back", "bolt", {"on": "atk", "after": "dodge", "dmg": 1.11}], HIDE, BREATH]],
 	],
 	"blade": [
 		["Daluyong", "The Surge", "One strike pulls the next behind it", [2, 4, 0], [
-			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.14}],
-			["Bugso", "Gust", "bugso", {"on": "atk", "step": 2, "dmg": 0.30}],
-			["Walang Tigil", "Relentless", "bawi", {"on": "self", "tempo": 0.86}],
-			["Daluyong", "Great Wave", "wave", {"on": "atk", "every": 3, "dmg": 0.50}]]],
+			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.21}],
+			["Bugso", "Gust", "bugso", {"on": "atk", "step": 2, "dmg": 0.57}],
+			["Walang Tigil", "Relentless", "bawi", {"on": "self", "tempo": 0.83}],
+			["Daluyong", "Great Wave", "wave", {"on": "atk", "every": 3, "dmg": 0.75}]]],
 		["Hiwa", "The Cut", "Clean work with a sharp edge", [0, 4, 1], [
-			["Matalas", "Keen Edge", "blade", {"on": "atk", "with": "cut", "dmg": 0.14}],
-			["Basag", "Breaker", "tindig", {"on": "atk", "after": "missed", "sure": 0.16}],
-			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.28}], MASTER]],
+			["Matalas", "Keen Edge", "blade", {"on": "atk", "with": "cut", "dmg": 0.2}],
+			["Basag", "Breaker", "tindig", {"on": "atk", "after": "missed", "sure": 0.3}],
+			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.6}], MASTER]],
 		["Dangal", "Honour", "Take the blow and stand your ground", [5, 3, 4], [
-			["Salag", "Parry", "shield", {"on": "def", "block": 0.04}],
-			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 0.40}],
-			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.28}], BREATH]],
+			["Salag", "Parry", "shield", {"on": "def", "block": 0.06}],
+			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 1.47}],
+			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.35}], BREATH]],
 	],
 	"skirmisher": [
 		["Anino", "The Shadow", "Never where the blow lands", [1, 3, 5], [
-			["Magaang Paa", "Light Feet", "paa", {"on": "def", "high": true, "dodge": 0.05}],
-			["Dulas", "Slip Away", "bolt", {"on": "dodge", "hasten": 420}],
-			["Multo", "Ghost", "moon", {"on": "def", "low": true, "dodge": 0.10}], MASTER]],
+			["Magaang Paa", "Light Feet", "paa", {"on": "def", "high": true, "dodge": 0.07}],
+			["Dulas", "Slip Away", "bolt", {"on": "dodge", "hasten": 1330}],
+			["Multo", "Ghost", "moon", {"on": "def", "low": true, "dodge": 0.1}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.44, "mighty": 0.52}]]],
 		["Kagat", "The Bite", "Small knives, deep wounds", [4, 0, 2], [
-			["Unang Kagat", "First Bite", "dugo", {"on": "atk", "first": true, "dmg": 0.70}],
-			["Tuklaw", "Snake Strike", "snake", {"on": "atk", "with": "lunge", "dmg": 0.55}],
-			["Lason", "Venom", "liksi", {"on": "land", "stun": 170}],
-			["Buwaya", "Crocodile", "croc", {"on": "atk", "every": 3, "dmg": 0.60}]]],
+			["Unang Kagat", "First Bite", "dugo", {"on": "atk", "first": true, "dmg": 0.89}],
+			["Tuklaw", "Snake Strike", "snake", {"on": "atk", "with": "lunge", "dmg": 0.56}],
+			["Lason", "Venom", "liksi", {"on": "land", "stun": 250}],
+			["Buwaya", "Crocodile", "croc", {"on": "atk", "every": 3, "dmg": 0.65}]]],
 		["Kislap", "The Spark", "Too quick to follow", [2, 1, 0], [
-			["Mabilis na Kamay", "Quick Hands", "hand", {"on": "self", "tempo": 0.90}],
-			["Linlang", "Feint", "talas", {"on": "atk", "with": "knife", "sure": 0.06}],
-			["Kislap", "Spark", "star", {"on": "atk", "step": 2, "dmg": 0.45}],
-			["Alimpuyo", "Eddy", "bagyo", {"on": "land", "hasten": 260}]]],
+			["Mabilis na Kamay", "Quick Hands", "hand", {"on": "self", "tempo": 0.85}],
+			["Linlang", "Feint", "talas", {"on": "atk", "with": "knife", "sure": 0.04}],
+			["Kislap", "Spark", "star", {"on": "atk", "step": 2, "dmg": 0.89}],
+			["Alimpuyo", "Eddy", "bagyo", {"on": "land", "hasten": 330}]]],
 	],
 	"heavy": [
 		["Bagsak", "The Crash", "One blow is enough", [4, 0, 2], [
-			["Bigat", "Weight", "blunt", {"on": "atk", "with": "chop", "dmg": 0.12}],
-			["Dagok", "Heavy Hand", "brawler", {"on": "land", "with": "haft", "stun": 480}],
-			["Lindol", "Earthquake", "quake", {"on": "land", "stun": 220}], MASTER]],
+			["Bigat", "Weight", "blunt", {"on": "atk", "with": "chop", "dmg": 0.17}],
+			["Dagok", "Heavy Hand", "brawler", {"on": "land", "with": "haft", "stun": 940}],
+			["Lindol", "Earthquake", "quake", {"on": "land", "stun": 680}], MASTER]],
 		["Bundok", "The Mountain", "Slow to move, hard to bring down", [5, 3, 4], [
-			["Panatag", "Unmoved", "tatag", {"on": "def", "step": 2, "block": 0.14}], HIDE,
+			["Panatag", "Unmoved", "tatag", {"on": "def", "step": 2, "block": 0.25}], HIDE,
 			["Galit", "Anger", "loob_", {"on": "atk", "low": true, "dmg": 0.28}], BREATH]],
 		["Mangangahoy", "Woodcutter", "Patient strokes until it falls", [0, 2, 5], [
-			["Asinta", "Take Aim", "target", {"on": "atk", "after": "missed", "sure": 0.12}],
+			["Asinta", "Take Aim", "target", {"on": "atk", "after": "missed", "sure": 0.31}],
 			["Biyak", "Split", "heavy", {"on": "atk", "with": "chop", "sure": 0.06}],
-			["Tagpas", "Lop", "bagsik", {"on": "atk", "step": 2, "dmg": 0.55}],
-			["Buwal", "Fell the Tree", "tree", {"on": "atk", "weak": true, "dmg": 0.36}]]],
+			["Tagpas", "Lop", "bagsik", {"on": "atk", "step": 2, "dmg": 1.56}],
+			["Buwal", "Fell the Tree", "tree", {"on": "atk", "weak": true, "dmg": 0.71}]]],
 	],
 	"brawler": [
 		["Suntukan", "Fistfight", "Keep the hands moving", [2, 4, 0], [
-			["Kamao", "Hard Fist", "brawler", {"on": "atk", "with": "punch", "dmg": 0.22}],
-			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.16}],
-			["Sikmura", "Gut Shot", "target", {"on": "land", "with": "body", "stun": 450}],
-			["Ulan ng Kamao", "Rain of Fists", "rain", {"on": "atk", "every": 3, "dmg": 0.55}]]],
+			["Kamao", "Hard Fist", "brawler", {"on": "atk", "with": "punch", "dmg": 0.16}],
+			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.23}],
+			["Sikmura", "Gut Shot", "target", {"on": "land", "with": "body", "stun": 420}],
+			["Ulan ng Kamao", "Rain of Fists", "rain", {"on": "atk", "every": 3, "dmg": 0.56}]]],
 		["Sikaran", "Foot Fighting", "Elbows first, then the kick", [4, 0, 1], [
-			["Siko", "Elbow", "bolt", {"on": "atk", "with": "elbow", "dmg": 0.45}],
-			["Tadyak", "Stomp", "paa", {"on": "atk", "step": 2, "sure": 0.18}],
-			["Biyakid", "Spinning Kick", "bagyo", {"on": "atk", "with": "kick", "dmg": 1.10}], MASTER]],
+			["Siko", "Elbow", "bolt", {"on": "atk", "with": "elbow", "dmg": 0.26}],
+			["Tadyak", "Stomp", "paa", {"on": "atk", "step": 2, "sure": 0.08}],
+			["Biyakid", "Spinning Kick", "bagyo", {"on": "atk", "with": "kick", "dmg": 1.76}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.35, "mighty": 0.41}]]],
 		["Ilag", "Evasion", "Make them miss, then make them pay", [1, 5, 3], [
-			["Ilag", "Slip", "liksi", {"on": "def", "dodge": 0.04}],
-			["Ganting Suntok", "Counterpunch", "ganti", {"on": "atk", "after": "dodge", "dmg": 0.45}],
-			["Matigas na Panga", "Iron Jaw", "kalabaw", {"on": "def", "less": 0.08}], BREATH]],
+			["Ilag", "Slip", "liksi", {"on": "def", "dodge": 0.02}],
+			["Ganting Suntok", "Counterpunch", "ganti", {"on": "atk", "after": "dodge", "dmg": 0.67}],
+			["Matigas na Panga", "Iron Jaw", "kalabaw", {"on": "def", "less": 0.12}], BREATH]],
 	],
 	"staff": [
 		["Ikot", "The Turn", "The staff never stops", [4, 2, 0], [
-			["Ikot", "Full Turn", "bawi", {"on": "atk", "with": "swing", "dmg": 0.28}],
-			["Daloy", "Flow", "wave", {"on": "self", "combo": 0.15}],
-			["Walis", "Clean Sweep", "staff", {"on": "atk", "step": 2, "dmg": 0.38}], MASTER]],
+			["Ikot", "Full Turn", "bawi", {"on": "atk", "with": "swing", "dmg": 0.15}],
+			["Daloy", "Flow", "wave", {"on": "self", "combo": 0.31}],
+			["Walis", "Clean Sweep", "staff", {"on": "atk", "step": 2, "dmg": 1.04}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.25, "mighty": 0.29}]]],
 		["Kawayan", "Bamboo", "Give way and spring back", [5, 3, 4], [
-			["Salag", "Parry", "shield", {"on": "def", "block": 0.04}],
-			["Igkas", "Spring Back", "ganti", {"on": "atk", "after": "block", "dmg": 0.40}],
-			["Ugat", "Deep Roots", "tree", {"on": "def", "less": 0.08}], BREATH]],
+			["Salag", "Parry", "shield", {"on": "def", "block": 0.03}],
+			["Igkas", "Spring Back", "ganti", {"on": "atk", "after": "block", "dmg": 0.23}],
+			["Ugat", "Deep Roots", "tree", {"on": "def", "less": 0.07}], BREATH]],
 		["Pantas", "The Sage", "Watch, wait and learn", [3, 0, 1], [
-			["Pitik", "Flick", "target", {"on": "atk", "with": "poke", "sure": 0.07}],
-			["Tiyaga", "Patience", "moon", {"on": "atk", "after": "missed", "sure": 0.16}],
-			["Aral", "The Lesson", "talas", {"on": "block", "stun": 260}],
-			["Hinahon", "Calm", "loob_", {"on": "def", "low": true, "block": 0.10, "dodge": 0.03}]]],
+			["Pitik", "Flick", "target", {"on": "atk", "with": "poke", "sure": 0.03}],
+			["Tiyaga", "Patience", "moon", {"on": "atk", "after": "missed", "sure": 0.09}],
+			["Aral", "The Lesson", "talas", {"on": "block", "stun": 480}],
+			["Hinahon", "Calm", "loob_", {"on": "def", "low": true, "block": 0.08, "dodge": 0.03}]]],
 	],
 	"archer": [
 		["Lawin", "The Hawk", "One arrow, one mark", [0, 4, 1], [
-			["Unang Palaso", "First Arrow", "dugo", {"on": "atk", "first": true, "dmg": 0.55}],
-			["Matang Lawin", "Hawk Eye", "lawin", {"on": "atk", "with": "aimed", "sure": 0.08}],
-			["Tagos", "Pierce", "target", {"on": "atk", "with": "aimed", "dmg": 0.25}], MASTER]],
+			["Unang Palaso", "First Arrow", "dugo", {"on": "atk", "first": true, "dmg": 0.25}],
+			["Matang Lawin", "Hawk Eye", "lawin", {"on": "atk", "with": "aimed", "sure": 0.03}],
+			["Tagos", "Pierce", "target", {"on": "atk", "with": "aimed", "dmg": 0.1}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.19, "mighty": 0.22}]]],
 		["Ambon", "The Drizzle", "Arrows like steady rain", [2, 0, 4], [
-			["Mabilis na Kamay", "Quick Hands", "hand", {"on": "self", "tempo": 0.78}],
-			["Patak", "Raindrop", "rain", {"on": "atk", "with": "quick", "dmg": 0.35}],
-			["Hanging Amihan", "Monsoon Wind", "bugso", {"on": "atk", "with": "quick", "sure": 0.18}],
-			["Unos", "Squall", "bagyo", {"on": "atk", "every": 3, "dmg": 0.50}]]],
+			["Mabilis na Kamay", "Quick Hands", "hand", {"on": "self", "tempo": 0.94}],
+			["Patak", "Raindrop", "rain", {"on": "atk", "with": "quick", "dmg": 0.38}],
+			["Hanging Amihan", "Monsoon Wind", "bugso", {"on": "atk", "with": "quick", "sure": 0.15}],
+			["Unos", "Squall", "bagyo", {"on": "atk", "every": 3, "dmg": 0.41}]]],
 		["Gubat", "The Forest", "Hard to corner, hard to catch", [5, 1, 3], [
-			["Magaang Paa", "Light Feet", "paa", {"on": "def", "high": true, "dodge": 0.06}],
-			["Tulak", "Push Off", "archer", {"on": "land", "with": "shove", "stun": 700}],
-			["Kubli", "Cover", "tree", {"on": "def", "less": 0.08}], BREATH]],
+			["Magaang Paa", "Light Feet", "paa", {"on": "def", "high": true, "dodge": 0.04}],
+			["Tulak", "Push Off", "archer", {"on": "land", "with": "shove", "stun": 380}],
+			["Kubli", "Cover", "tree", {"on": "def", "less": 0.06}], BREATH]],
 	],
 	"javelin": [
 		["Bulusok", "The Plunge", "The throw decides the fight", [0, 4, 3], [
-			["Asinta", "Take Aim", "target", {"on": "atk", "with": "cast", "sure": 0.12}],
-			["Lakas ng Braso", "Strong Arm", "lakas", {"on": "atk", "with": "cast", "dmg": 0.28}],
-			["Mabilis na Hagis", "Quick Throw", "javelin", {"on": "self", "tempo": 0.82}], MASTER]],
+			["Asinta", "Take Aim", "target", {"on": "atk", "with": "cast", "sure": 0.03}],
+			["Lakas ng Braso", "Strong Arm", "lakas", {"on": "atk", "with": "cast", "dmg": 0.09}],
+			["Mabilis na Hagis", "Quick Throw", "javelin", {"on": "self", "tempo": 0.89}], ["Dalubhasa", "Mastery", "dalubhasa", {"on": "self", "fill": 0.16, "mighty": 0.19}]]],
 		["Mangangaso", "The Hunter", "Follow the trail to the end", [2, 0, 1], [
-			["Unang Dugo", "First Blood", "dugo", {"on": "atk", "first": true, "dmg": 0.55}],
+			["Unang Dugo", "First Blood", "dugo", {"on": "atk", "first": true, "dmg": 0.23}],
 			["Bakas", "The Trail", "paa", {"on": "atk", "after": "missed", "sure": 0.16}],
-			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.32}],
-			["Baboy-ramo", "Wild Boar", "bagsik", {"on": "atk", "every": 3, "dmg": 0.50}]]],
+			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.27}],
+			["Baboy-ramo", "Wild Boar", "bagsik", {"on": "atk", "every": 3, "dmg": 0.43}]]],
 		["Sundang", "The Sidearm", "Fights on when the javelins are gone", [4, 5, 3], [
-			["Dukot", "Quick Draw", "blade", {"on": "atk", "with": "handheld", "dmg": 0.22}],
-			["Sagupa", "Close In", "bolt", {"on": "atk", "with": "handheld", "sure": 0.07}],
-			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.30}], BREATH]],
+			["Dukot", "Quick Draw", "blade", {"on": "atk", "with": "handheld", "dmg": 0.35}],
+			["Sagupa", "Close In", "bolt", {"on": "atk", "with": "handheld", "sure": 0.11}],
+			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.23}], BREATH]],
 	],
 	"datu": [
 		["Pamumuno", "Leadership", "Set the pace of the fight", [3, 2, 0], [
-			["Utos", "Command", "datu", {"on": "atk", "first": true, "dmg": 0.60}],
-			["Tinig", "The Voice", "bugso", {"on": "self", "tempo": 0.91}],
-			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.28}],
-			["Sanggalang", "Protector", "wall", {"on": "def", "low": true, "block": 0.10}]]],
+			["Utos", "Command", "datu", {"on": "atk", "first": true, "dmg": 1.29}],
+			["Tinig", "The Voice", "bugso", {"on": "self", "tempo": 0.77}],
+			["Buong Loob", "Whole Heart", "loob", {"on": "atk", "low": true, "dmg": 0.35}],
+			["Sanggalang", "Protector", "wall", {"on": "def", "low": true, "block": 0.22}]]],
 		["Haligi", "The Pillar", "The village leans on you", [5, 3, 4], [
-			["Salag", "Parry", "shield", {"on": "def", "block": 0.04}],
-			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 0.40}], HIDE, BREATH]],
+			["Salag", "Parry", "shield", {"on": "def", "block": 0.06}],
+			["Ganti", "Payback", "ganti", {"on": "atk", "after": "block", "dmg": 0.71}], ["Balat Kalabaw", "Carabao Hide", "kalabaw", {"on": "def", "less": 0.12}], BREATH]],
 		["Bagani", "War Leader", "First into battle", [4, 2, 1], [
-			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.24}],
-			["Matang Lawin", "Hawk Eye", "lawin", {"on": "atk", "after": "missed", "sure": 0.16}],
-			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.28}],
-			["Kulog", "Thunder", "bolt", {"on": "atk", "every": 3, "dmg": 0.50}]]],
+			["Sunod-sunod", "One after Another", "bagsik", {"on": "self", "combo": 0.45}],
+			["Matang Lawin", "Hawk Eye", "lawin", {"on": "atk", "after": "missed", "sure": 0.23}],
+			["Hatol", "Verdict", "skull", {"on": "atk", "weak": true, "dmg": 0.46}],
+			["Kulog", "Thunder", "bolt", {"on": "atk", "every": 3, "dmg": 0.77}]]],
 	],
 }
 
@@ -183,10 +183,10 @@ static func describe(kind: String, t: Dictionary) -> String:
 	var secs := func(ms: int): return "%.1f seconds" % (ms / 1000.0)
 	if t.get("breath"):
 		return "Once in a fight, a blow that would bring you down leaves you with 1 health."
-	if t.has("again"):
+	if t.has("fill"):
 		var own: String = BoutSim.SKILL_NAMES[kind]
-		var harder := "" if kind == "shield" else " and deals %s more damage" % pct.call(t.mighty) # the shield's only blocks
-		return "%s can be used a second time, %d seconds after the first%s." % [own, t.again / 1000, harder]
+		var harder := "" if kind == "shield" else ", and it deals %s more damage" % pct.call(t.mighty) # the shield's only blocks
+		return "The bar for %s fills %s faster%s." % [own, pct.call(t.fill), harder]
 	if t.has("tempo"):
 		return "You wait %s less between attacks." % pct.call(1 - t.tempo)
 	if t.has("combo"):
