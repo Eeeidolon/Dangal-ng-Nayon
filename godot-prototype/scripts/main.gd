@@ -62,6 +62,9 @@ var puddles := Rain.new()
 var rain := Rain.new()
 var rain_sound := RainSound.new()
 var crowd := CrowdSound.new()
+var music := Music.new()
+var loudness := SoundBoard.new()
+var tune_due := false ## the end of this fight has not been heard yet; a replay has no tune of its own
 var harvest_night := false
 var _petals := 0.0
 var bars: Array = []
@@ -118,6 +121,7 @@ func _ready() -> void:
 	add_child(rain_sound)
 	add_child(sound)
 	add_child(crowd)
+	add_child(music)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = 1536
@@ -186,6 +190,7 @@ func _count() -> void:
 
 func new_fight(value: int, again := false) -> void:
 	seed_value = value
+	tune_due = not again
 	many.visible = not teams.is_empty()
 	many.over.visible = many.visible
 	many.hud.visible = many.visible
@@ -671,6 +676,20 @@ func _process(delta: float) -> void:
 			_face_off()
 		else:
 			step(minf(delta, 0.05))
+	_music()
+
+
+## The main menu and what a quick battle is put together on share the menu's loop, everything
+## in and about the village has its own, and the arena falls silent with the last blow.
+func _music() -> void:
+	if village.visible and village.season.visible and village.season.first_page or quick.visible or watching and (matchup.visible or picker.visible):
+		music.want("menu")
+	elif village.visible or lodge.visible or picker.visible or matchup.visible:
+		music.want("village")
+	elif not ended and not (ending and time > ending.t):
+		music.want("arena")
+	elif music.now == "arena":
+		music.want("")
 
 
 func step(delta: float) -> void:
@@ -698,11 +717,15 @@ func step(delta: float) -> void:
 	effects.advance(delta)
 	_weather(real)
 	arena.advance(real, camera.position.x if teams else (fighters[0].position.x + fighters[1].position.x) / 2)
+	crowd.listening = music.cue_playing()
 	crowd.advance(real)
 	_camera(real)
 	_hud(real)
 	if ending and not ended and time > ending.t + (1700 if ending.loser >= 0 else 300):
 		ended = true
+		if tune_due: # the left side is yours
+			tune_due = false
+			music.cue("victory" if ending.winner == 0 else "defeat")
 		if teams:
 			var left := many.count(ending.winner)
 			_fit(banner, "%s wins" % many.camp(ending.winner), 38)
@@ -1005,7 +1028,8 @@ func _weather(delta: float) -> void:
 		light = Village.DUSK if harvest_night else Village.GOLDEN.lerp(Color.WHITE, 0.6)
 	arena.modulate = light
 	actors.modulate = light.lerp(Color.WHITE, 0.55) # the fighters stay easy to see
-	crowd.drums = -80.0 if Season.autumn() < 0 else -9.0 if harvest_night else -17.0
+	# The harvest drums, but never two rhythms at once.
+	crowd.drums = -80.0 if Season.autumn() < 0 or SoundBoard.levels.Music else -9.0 if harvest_night else -17.0
 	if harvest_night and ended and time < ending.t + 9000:
 		_petals -= delta
 		while _petals <= 0:
@@ -1198,7 +1222,6 @@ func _build_hud() -> void:
 			leave_quick()
 		else:
 			_open_village())
-	_button(row, "sound", "Sound: on", toggle_sound)
 	for b in row.get_children():
 		b.custom_minimum_size = Vector2(108, 40)
 		b.add_theme_font_size_override("font_size", 16)
@@ -1215,6 +1238,13 @@ func _build_hud() -> void:
 	_build_picker(above)
 	above.add_child(lodge)
 	lodge.hide()
+	var top := CanvasLayer.new() # the volumes can be reached from every screen
+	top.layer = 20
+	add_child(top)
+	loudness.lodge = lodge
+	loudness.blow = sound.play.bind("block")
+	top.add_child(loudness)
+	buttons["sound"] = loudness.opener
 	village.main = self
 	village.lodge = lodge
 	add_child(village)
@@ -1538,13 +1568,6 @@ func _leave_village(id: String) -> void:
 		picked[0] = id
 	if id or ended:
 		new_fight(int(randi() % 100000))
-
-
-func toggle_sound() -> void:
-	sound.enabled = not sound.enabled
-	rain_sound.enabled = sound.enabled
-	crowd.set_enabled(sound.enabled)
-	buttons.sound.text = "Sound: %s" % ("on" if sound.enabled else "off")
 
 
 func _hud(delta: float) -> void:

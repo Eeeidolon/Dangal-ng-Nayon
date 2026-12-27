@@ -1,11 +1,13 @@
 """Packs the web export into one HTML file that opens by double-click.
-Run from godot-prototype after exporting:  python3 tools/pack_single_page.py out.html"""
+Run from godot-prototype after exporting:  python3 tools/pack_single_page.py out.html
+With --beside the game data stays a file of its own, for a web host that limits how large
+one file may be: put build/index.pck next to the page as index.pck."""
 import base64, gzip, json, sys
 b = "build/index."
 text = lambda n: open(b + n, encoding="utf-8").read()
 z = lambda n: base64.b64encode(gzip.compress(open(b + n, "rb").read(), 9)).decode()
 page = text("html")
-files = {n: z(n) for n in ("wasm", "pck", "audio.worklet.js", "audio.position.worklet.js")}
+files = {n: z(n) for n in ("wasm",) + (() if "--beside" in sys.argv else ("pck",)) + ("audio.worklet.js", "audio.position.worklet.js")}
 shim = """<script>
 // Serve the engine's files from this page instead of the network.
 (() => {

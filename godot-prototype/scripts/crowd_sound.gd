@@ -7,11 +7,13 @@ const LOUD := {"clap": -16.0, "ooh": -13.5, "cheer": -10.0, "roar": -7.5}
 const RANK := {"clap": 1, "ooh": 1, "cheer": 2, "roar": 3}
 const HUSH := -15.0 ## the murmur when nothing is happening
 const STIR := 5.0 ## how much louder it grows after a good exchange
+const UNDER := -9.0 ## how much quieter they all are while a tune plays
 
 var enabled := true
 var drums := -80.0 ## how loud somebody drums along, for the harvest and its last fight
 var calls: Array = [] ## what was played since the fight began, for the tests
 var clock := 0.0
+var listening := false ## while the tune at the end of a fight plays
 var _heat := 0.0
 var _streams := {}
 var _murmur := AudioStreamPlayer.new()
@@ -30,6 +32,8 @@ func _ready() -> void:
 	hum.loop_end = int(hum.get_length() * hum.mix_rate)
 	_murmur.stream = hum
 	_murmur.volume_db = HUSH
+	_murmur.bus = &"Crowd"
+	_drums.bus = &"Crowd"
 	add_child(_murmur)
 	var beat: AudioStreamWAV = load("res://sound/drums.wav").duplicate()
 	beat.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -39,6 +43,7 @@ func _ready() -> void:
 	add_child(_drums)
 	for i in 3:
 		var p := AudioStreamPlayer.new()
+		p.bus = &"Crowd"
 		add_child(p)
 		_voices.append(p)
 
@@ -67,6 +72,8 @@ func react(kind: String) -> void:
 func advance(delta: float) -> void:
 	clock += delta
 	_heat = maxf(0, _heat - delta * 0.28)
+	var bus := AudioServer.get_bus_index("Crowd")
+	AudioServer.set_bus_volume_db(bus, move_toward(AudioServer.get_bus_volume_db(bus), UNDER if listening else 0.0, delta * (18.0 if listening else 6.0)))
 	if enabled and not _murmur.playing:
 		_murmur.play()
 	if enabled and drums > -60 and not _drums.playing:

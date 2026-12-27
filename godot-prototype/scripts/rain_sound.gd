@@ -18,6 +18,8 @@ func _ready() -> void:
 	fall.loop_end = int(fall.get_length() * fall.mix_rate)
 	_rain.stream = fall
 	_rain.volume_db = -50
+	_rain.bus = &"Effects"
+	_thunder.bus = &"Effects"
 	add_child(_rain)
 	add_child(_thunder)
 	for id in ["a", "b"]:

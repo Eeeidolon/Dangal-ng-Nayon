@@ -1,5 +1,15 @@
 # Change history
 
+## 2026-12-27 — Music in the Godot prototype, with its own volume
+
+- The five tracks play in the game: the menu loop in the main menu and while a quick battle is put together, the village loop in the village and on every campaign and mandirigma screen, the arena loop during fights, and "Pride of the Village" or "The Final Pitch" once at the end of a fight. One controller (`scripts/music.gd`) plays all of it. Screens that share a loop never restart it, different loops cross in 1.4 seconds, and the arena loop is silent before a result tune starts.
+- Your side is the left one, also in Quick Battle. A rematch has its own result tune, a replay does not repeat it.
+- New **Sound** button on every screen instead of "Sound: on": music and sound effects from 0 to 10, saved on the machine. In the village hall it stands beside Close.
+- Mix: the loops lie under the blows, and the crowd steps back 9 dB while a result tune plays. The harvest drums only play with the music turned off, so that two rhythms never run together.
+- Web export: music is streamed with a 200 ms buffer, the long source MP3s stay out of it, and `tools/pack_single_page.py --beside` keeps the game data in a second file for hosts with a size limit.
+- Fight rules, saves and combat pacing are unchanged.
+- Validation: new `tests/music.gd` (free village, quick battles 1v1 and 3v3, rematches, replays, campaign, back to the menu, saved and damaged volumes, the button clear of everything) failures 0; quick, hud, matchup, settle, care, clash, season and three season-screen runs 0 problems. Recorded mixes: every blow at least 2 dB above the arena loop, no clipping, all three loops identical to their files across the repeat; in Chromium the menu loop crosses its repeat without a break. Checked by measurement, not by ear.
+
 ## 2026-12-27 — Gapless menu, village and arena music loops
 
 - Added edited stereo 48 kHz Ogg Vorbis loops for menu (126.195 s), village (122.215 s) and arena (44.311 s), with matching-passage selection and smooth tail-to-preroll crossfades. Godot import settings enable whole-file looping at offset zero. Original five MP3s and result cues are unchanged.

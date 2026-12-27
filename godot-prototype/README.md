@@ -21,13 +21,15 @@ Open this folder in Godot 4.8 and press Play. **Change fighter** and
 | `scripts/puppet.gd` | Skeleton and part drawing on a small pixel grid |
 | `scripts/pixel_part.gdshader` | Keeps turning parts in crisp, original-colour pixels |
 | `scripts/shots.gd` | Arrows and javelins in flight and on the ground |
+| `scripts/music.gd` | The one place that plays music: a loop for each kind of screen and the tune after a fight. `main.gd` says what fits (`_music`); how loud each lies in the mix stands at the top |
+| `scripts/sound_board.gd`, `default_bus_layout.tres` | The **Sound** button: music and sound effects from 0 to 10, saved. Everything that is not music plays on the Effects bus |
 | `scripts/main.gd` | Fight timing, footwork, camera, interface |
 | `tools/cut_parts.py` | Cuts the roster sprites into parts, repairs erased pixels, adds faces, packs `art/*_parts.png` (run from the repository root) |
 | `tools/village_colors.py` | Measures the color card of each village from its fighters |
 | `tools/make_village_heads.py` | Marks where the head is on every village figure, so that a random mandirigma can wear another one; `tests/new_people.gd` and `tests/walkers.gd` take pictures of random people |
 | `tools/roster.py` | Where to cut each fighter: outlines, joints and hand repairs |
 | `tools/cut_gear.py`, `tools/cut_yard.py` | Fit the better weapons, shields, armor and training yards in `../codex-art/from-codex/` to today's fighters and village (`art/gear.json`, `art/*_gear.png`, `art/village_map/yard0.*`) |
-| `tools/pack_single_page.py` | Packs the web export into one HTML file |
+| `tools/pack_single_page.py` | Packs the web export into one HTML file; with `--beside` the game data stays a second file, `index.pck` |
 
 Checks, run from this folder (tests/village.gd -- 0, 1 or 2 watches village life with one faction):
 
@@ -38,6 +40,7 @@ godot --headless --path . --script tests/tribe.gd -- 0   # talent rules, and wha
 godot --headless --path . --script tests/balance.gd -- 0 # who beats whom, shots against close combat; 1 and 2: what attributes are worth
 godot --headless --path . --script tests/matchup.gd   # the comparison before a fight shows what really happens in it; with a folder it takes pictures
 godot --headless --path . --script tests/gear.gd   # better gear has its pictures, joints and owners; better yards leave every way open
+godot --headless --path . --script tests/music.gd -- village   # which music plays where, one tune a fight, loudness kept (also: quick, campaign, loudness, all)
 godot --headless --path . --script tests/quick.gd   # quick battles keep nothing and leave every save alone
 godot --headless --path . --script tests/team_rules.gd -- 200   # many against many: fair to sides and classes, always ends
 godot --headless --path . --script tests/clash.gd -- 0 7   # and as shown: nobody jumps, every blow reaches, a replay is the same

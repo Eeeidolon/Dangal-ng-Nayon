@@ -51,6 +51,7 @@ const STORIES := {
 const MIDDLE := HORIZONTAL_ALIGNMENT_CENTER
 
 var chosen := 0
+var first_page := false ## the main menu is shown
 var met := [] ## the six
 var three := []
 var told := [] ## what came of an answer just given, shown first
@@ -64,6 +65,7 @@ var again: Callable ## the page to draw anew after a look at the talents
 func _page(title: String, under := "") -> Lodge:
 	wipe()
 	again = Callable()
+	first_page = false
 	var l := village.lodge
 	l._board(body, BOX)
 	l._text(body, Rect2(LEFT, 58, 560, 44), title, 32, Lodge.GOLD, Lodge.BOLD)
@@ -204,6 +206,7 @@ func _next() -> void:
 
 func start() -> void:
 	var l := _page("")
+	first_page = true
 	sure = false
 	for f in 3:
 		_face(l, "datu-%d" % f, Vector2(367 + f * 192, 62), 162)
