@@ -5,11 +5,12 @@ and piece of armor has four tiers: Plain, Fine, Master and Heirloom. Plain exist
 the other three so that they look made by the same artist. This round is only for the village
 Olive Rattan.
 
-## Background requirement for future sheets
+## Background requirement
 
-Use a transparent RGBA background for all future sheets, not a pink/magenta screen.
-The initial 22 sheets in `from-codex/` retain their originally requested `#FF00FF`
-backgrounds; this change applies to future artwork.
+Use a transparent RGBA background for all sheets, not a pink/magenta screen.
+All 22 delivered sheets in `from-codex/` have transparent backgrounds. Source
+templates remain unchanged; when copying their first columns, preserve the artwork
+and convert only the magenta background and its color fringes to transparency.
 
 ## How to work
 
@@ -20,7 +21,7 @@ backgrounds; this change applies to future artwork.
    - `style_fighters.png`: who carries them.
    - `style_village.png`: only for the training yard.
 3. For each sheet, open its file in `templates/`. The first column is today's art, enlarged.
-   Leave it exactly as it is and fill the empty columns.
+   Preserve its artwork exactly, convert its magenta background to transparency, and fill the empty columns.
 4. Save the result as PNG with the same file name in `from-codex/`, 1536 x 1024. Do not change
    anything in `templates/`, and nothing else in the repository.
 5. Look at your result next to `style_weapons.png` and go through the checklist at the end.

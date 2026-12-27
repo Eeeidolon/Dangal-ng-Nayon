@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-27 — Transparent backgrounds for all delivered art sheets
+
+- Converted all 22 PNGs in `codex-art/from-codex/` to RGBA with transparent backgrounds, including interior openings. Removed magenta-key background pixels and residual magenta edge fringes without regenerating or resizing the designs.
+- Updated the art brief: all delivered and future sheets use transparency; source templates remain unchanged, and copied first-column artwork is preserved with only its magenta background removed.
+- Validation: all 22 PNGs decode as 1536 × 1024 RGBA images with binary alpha (0 or 255). Every retained visible pixel has unchanged RGB values, and no opaque magenta-key pixels remain. Representative blade, armor and target sheets were reviewed over light and dark backgrounds. No game integration changes were made.
+
 ## 2026-12-27 — Olive Rattan equipment and training-yard art sheets
 
 - Added all 22 image-generated PNG sheets in `codex-art/from-codex/`: Fine, Master and Heirloom weapons, shields and armor, upgraded training targets, and the equipment rack and open training shelter. The original first columns were copied directly from the templates; backgrounds use the originally requested exact `#FF00FF`.
