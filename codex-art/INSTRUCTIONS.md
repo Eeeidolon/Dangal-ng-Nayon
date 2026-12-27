@@ -5,6 +5,12 @@ and piece of armor has four tiers: Plain, Fine, Master and Heirloom. Plain exist
 the other three so that they look made by the same artist. This round is only for the village
 Olive Rattan.
 
+## Background requirement for future sheets
+
+Use a transparent RGBA background for all future sheets, not a pink/magenta screen.
+The initial 22 sheets in `from-codex/` retain their originally requested `#FF00FF`
+backgrounds; this change applies to future artwork.
+
 ## How to work
 
 1. Use image generation or image editing with reference images. Do not draw with code, SVG, or
@@ -30,8 +36,9 @@ Olive Rattan.
 - Warm, natural colors, taken from the reference pictures: honey and brown wood, golden rattan,
   dark brown wrapping, warm grey steel with a cream edge, muted olive green.
 - Flat side view, exactly like the first column. No perspective and no turning.
-- Background: flat pure magenta, #FF00FF, everywhere. No magenta or pink in the object, no
-  shadow on the ground, no frame, no letters, no numbers, no hands and no people.
+- Background: fully transparent (RGBA alpha 0), including empty spaces and openings.
+  Do not use a pink/magenta screen. No shadow on the ground, no frame, no letters,
+  no numbers, no hands and no people.
 
 ## What must stay the same in every column
 
@@ -89,7 +96,7 @@ Column 1 is today's. Column 2 is after the first improvement: sturdier wood, nea
 olive cloth. Column 3 is after the second: solid carved hardwood posts, a leather covered dummy
 with a wooden practice shield, and a larger painted target with a small thatched roof. Feet at the same height.
 
-Training yard, `yard_extras`: there is no template. One magenta sheet, 1536 x 1024, with two
+Training yard, `yard_extras`: there is no template. One transparent RGBA sheet, 1536 x 1024, with two
 objects well apart, blocks as large as in `yard_targets` and buildings like those in
 `style_village.png`:
 
@@ -104,5 +111,5 @@ objects well apart, blocks as large as in `yard_targets` and buildings like thos
 - [ ] The black outline is equally thick everywhere and has no gaps
 - [ ] The grip, angle, length and height match column 1
 - [ ] The tiers can be told apart when the sheet is made very small
-- [ ] The background is only #FF00FF, right up to the outline
+- [ ] The background is fully transparent (alpha 0), right up to the outline and through openings
 - [ ] No letters, hands, people, shadows or loose bits

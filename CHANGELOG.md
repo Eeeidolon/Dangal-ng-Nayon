@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-27 — Olive Rattan equipment and training-yard art sheets
+
+- Added all 22 image-generated PNG sheets in `codex-art/from-codex/`: Fine, Master and Heirloom weapons, shields and armor, upgraded training targets, and the equipment rack and open training shelter. The original first columns were copied directly from the templates; backgrounds use the originally requested exact `#FF00FF`.
+- Handoff for Claude: future artwork must use transparent RGBA backgrounds instead of a pink/magenta screen. Updated `codex-art/INSTRUCTIONS.md` to record this preference; the current 22 sheets retain their delivered magenta backgrounds.
+- Validation: all 22 PNGs decode at 1536 × 1024; each of the 21 templated first columns matches its template pixel for pixel. Background corrections and preservation of generated foreground pixels were checked, and all sheets were visually reviewed. The art has not been integrated or validated in the game.
+
 ## 2026-12-27 — Art brief for equipment tiers
 
 - `codex-art/` holds what an image tool needs to draw Fine, Master and Heirloom weapons, shields and armor for Olive Rattan, and a training yard that improves: style sheets and templates cut from the game's own art, written rules, and two prompts. The game itself is unchanged.
