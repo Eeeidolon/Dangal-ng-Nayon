@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-12-27 — Equipment tiers set aside in the roadmap
+
+- `ROADMAP.md` records what is built of the equipment tiers and what waits: tiers in Quick Battle, art for Indigo Clay and Rust Sand, gear in the village, on portraits and at the smith, and the gold on Heirloom blades.
+- Validation: documentation only.
+
 ## 2026-12-27 — Olive Rattan gear and training yard that look better with every tier
 
 - Godot prototype: all 22 sheets from `codex-art/from-codex/` are in the game. Olive Rattan weapons, shields and armor now look Plain, Fine, Master or Heirloom in the arena and at the practice targets, by the tiers their owner has. Shield Fighters show their guard as the shield, everyone else as breast, shoulder and forearm armor; for Brawlers the forearm guard is the weapon.
