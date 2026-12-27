@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-27 — Godot prototype: smaller boards
+
+- Quick Battle, the main menu, the face to face page, every campaign page, the Healing House and the faction choice stand on boards about a fifth smaller, with the arena or village visible around them. Words on the Quick Battle and face to face boards were enlarged within them.
+- While a board is open, the signs and buttons behind it are hidden instead of showing half covered.
+- Validation: all three seasons through their screens, quick battle and face to face boards, fight-screen overlap checks, and the packed page in Chromium.
+
 ## 2026-12-27 — Godot prototype: smaller fight screen
 
 - Name plates, team plates and the middle sign are about a quarter smaller, and the message and buttons at the bottom are smaller and closer to the edge, so more of the arena shows. Small words were enlarged within the plates to stay readable.

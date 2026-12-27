@@ -659,6 +659,7 @@ func _place(i: int, ms: float) -> Vector2:
 # --- Playback ----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_clear_behind()
 	for sky: Rain in [rain, village.rain]:
 		if sky.struck:
 			sky.struck = false
@@ -1076,6 +1077,17 @@ func _fit(l: Label, words: String, size: int) -> void:
 		strip.visible = words != ""
 		strip.size = Vector2(minf(1240, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 36), 28)
 		strip.position = Vector2(640 - strip.size.x / 2, 636)
+
+
+## A board in the middle of the screen leaves room around it, where no half covered signs
+## and buttons should show.
+func _clear_behind() -> void:
+	var open: bool = matchup.visible or quick.visible
+	var shown := Color(1, 1, 1, 0 if open else 1)
+	for c in hud.get_children():
+		if c is CanvasItem:
+			c.modulate = shown
+	village.ui.modulate = Color(1, 1, 1, 0 if open or [village.season, village.infirmary, village.choice].any(func(b): return b.visible) else 1)
 
 
 func _build_hud() -> void:

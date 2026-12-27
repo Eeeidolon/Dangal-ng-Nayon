@@ -21,6 +21,8 @@ func _ready() -> void:
 	shade.size = Vector2(1280, 720)
 	add_child(shade)
 	body = Control.new()
+	body.mouse_filter = MOUSE_FILTER_IGNORE
+	VillageBoard.fit(body)
 	add_child(body)
 	hide()
 
@@ -128,7 +130,7 @@ func open(ids: Array, o: Dictionary, title: String, notes: Array, does: Array) -
 		var y := 100.0 + row * 39
 		var has := pair.map(func(f): return int(f.get("leads", f.get("attributes"))[a]))
 		l._text(body, Rect2(550, y - 3, 180, 26), Tribe.ATTRIBUTES[a][0], 20, Lodge.IVORY, Lodge.BOLD, MIDDLE)
-		l._text(body, Rect2(550, y + 17, 180, 20), Tribe.ATTRIBUTES[a][1], 14, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
+		l._text(body, Rect2(550, y + 15, 180, 22), Tribe.ATTRIBUTES[a][1], 16, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
 		for i in 2: # the bars grow away from the middle
 			var full := minf(1, has[i] / 14.0) * 150
 			for part in [[150.0, Lodge.INK], [full, TINTS[Lodge.faction_of(ids[i])]]]:
@@ -144,13 +146,13 @@ func open(ids: Array, o: Dictionary, title: String, notes: Array, does: Array) -
 	for row in known.size():
 		var one: Array = known[row]
 		var y := 361.0 + row * 33
-		l._text(body, Rect2(560, y + 2, 160, 26), one[0], 17, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
+		l._text(body, Rect2(560, y + 2, 160, 26), one[0], 19, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
 		for i in 2:
 			var ahead: bool = one[1][0] != one[1][1] and (one[2][i] < one[2][1 - i] if one[3] else one[2][i] > one[2][1 - i])
 			l._text(body, Rect2(326 if i == 0 else 724, y, 230, 28), one[1][i], 18, Lodge.GOLD if ahead else Lodge.IVORY, Lodge.BOLD, RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT)
 	for k in notes.size():
 		l._text(body, Rect2(310, 516 + k * 28, 660, 28), notes[k][0], 18, notes[k][1], Lodge.BOLD, MIDDLE)
-	l._text(body, Rect2(310, 580, 660, 24), "Gold marks the better side.", 15, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
+	l._text(body, Rect2(310, 580, 660, 24), "Gold marks the better side.", 17, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
 	var wide := 660.0 / does.size()
 	for k in does.size():
 		var act: Callable = does[k][2]
@@ -168,7 +170,7 @@ func _person(id: String, x: float, f: Dictionary, level: int, arms: Array, o: Di
 	l._picture(body, Lodge.portrait(id), Vector2(x + 23, 49), 194.0 / Lodge.FACE)
 	l._text(body, Rect2(x, 252, 240, 38), l.names[id], 28, Lodge.GOLD, Lodge.BOLD, MIDDLE)
 	l._text(body, Rect2(x, 288, 240, 26), "%s, level %d" % ["Datu" if leads else l.titles[f.type], level], 18, Lodge.IVORY, Lodge.PLAIN, MIDDLE)
-	l._text(body, Rect2(x, 312, 240, 24), l.factions[side], 16, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
+	l._text(body, Rect2(x, 312, 240, 24), l.factions[side], 18, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
 	var y := 340.0
 	var lines := []
 	if Care.is_hurt(id):
@@ -181,11 +183,11 @@ func _person(id: String, x: float, f: Dictionary, level: int, arms: Array, o: Di
 		lines.append(["Weapon: %s" % Wardrobe.TIERS[arms[0]], Lodge.IVORY])
 		lines.append(["%s: %s" % ["Shield" if f.type == "shield" else "Armor", Wardrobe.TIERS[arms[1]]], Lodge.IVORY])
 	for one in lines:
-		l._text(body, Rect2(x, y, 240, 24), one[0], 16, one[1], Lodge.PLAIN, MIDDLE)
+		l._text(body, Rect2(x, y, 240, 24), one[0], 18, one[1], Lodge.PLAIN, MIDDLE)
 		y += 24
 	y += 8
 	var many: int = f.skills.size()
-	l._text(body, Rect2(x, y, 240, 24), "No talents yet" if many == 0 else "Talents", 16, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
+	l._text(body, Rect2(x, y, 240, 24), "No talents yet" if many == 0 else "Talents", 18, Lodge.STRAW, Lodge.PLAIN, MIDDLE)
 	y += 26
 	if many <= 5: # few enough to name them
 		for t in f.skills:

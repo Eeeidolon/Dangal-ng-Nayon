@@ -414,9 +414,9 @@ func _ink(l: Label) -> Rect2:
 	var font := l.get_theme_font("font")
 	var size_ := l.get_theme_font_size("font_size")
 	var wide := minf(l.size.x, font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, l.size.x, size_).x)
-	var at := l.get_global_rect().position
+	var at := Vector2.ZERO
 	at.x += (l.size.x - wide) * [0.0, 0.5, 1.0][l.horizontal_alignment]
-	return Rect2(at + Vector2(0, 3), Vector2(wide, l.get_line_count() * l.get_line_height() - 6))
+	return l.get_global_transform() * Rect2(at + Vector2(0, 3), Vector2(wide, l.get_line_count() * l.get_line_height() - 6))
 
 
 func _look(name_: String) -> void:
@@ -425,6 +425,7 @@ func _look(name_: String) -> void:
 	var over: bool = main.matchup.visible
 	var on: Control = main.matchup.body if over else b.body
 	var board := Rect2(20, 16, 1240, 688) if over else SeasonBoard.BOX
+	board = on.get_global_transform() * board.grow(-18)
 	for c in on.get_children():
 		if c is Button:
 			things.append([c.get_global_rect(), "'%s'" % c.text])
@@ -438,7 +439,7 @@ func _look(name_: String) -> void:
 			var box := _ink(c)
 			if not things.any(func(t): return t[0].encloses(box) and t[1] == "''"):
 				things.append([box, "'%s'" % c.text])
-			_check(board.grow(-18).encloses(box), "%s: '%s' leaves the board" % [name_, c.text])
+			_check(board.encloses(box), "%s: '%s' leaves the board" % [name_, c.text])
 	for i in things.size():
 		for j in range(i + 1, things.size()):
 			_check(not things[i][0].intersects(things[j][0]), "%s: %s covers %s" % [name_, things[i][1], things[j][1]])

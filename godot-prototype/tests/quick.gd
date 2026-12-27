@@ -28,7 +28,7 @@ func _tap(id: String) -> void:
 func _tidy(what: String) -> void:
 	var press: Array = main.quick.body.get_children().filter(func(c): return c is Button)
 	for c in main.quick.body.get_children():
-		_check(Rect2(20, 16, 1240, 688).encloses(c.get_global_rect()), "%s: %s on the board" % [what, c])
+		_check((main.quick.body.get_child(0) as Control).get_global_rect().grow(0.1).encloses(c.get_global_rect()), "%s: %s on the board" % [what, c])
 		if c is Label:
 			_check(c.get_line_count() == 1, "%s: one line, %s" % [what, c.text])
 	for i in press.size():
