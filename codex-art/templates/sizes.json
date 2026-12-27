@@ -1,0 +1,123 @@
+{
+ "blade-a_weapon": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "blade-b_weapon": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "spear-a_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "spear-b_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "shield-a_weapon": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "shield-a_shield": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1
+ },
+ "shield-b_weapon": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "shield-b_shield": {
+  "scale": 7,
+  "columns": 4,
+  "rows": 1
+ },
+ "skirmisher-a_weapon": {
+  "scale": 12,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "skirmisher-b_weapon": {
+  "scale": 10,
+  "columns": 4,
+  "rows": 1,
+  "turned": 90
+ },
+ "heavy-a_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "heavy-b_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "staff-a_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "staff-b_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "archer-a_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "archer-b_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "javelin-a_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "javelin-b_weapon": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 1,
+  "turned": 0
+ },
+ "armor_slim": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 3
+ },
+ "armor_big": {
+  "scale": 8,
+  "columns": 4,
+  "rows": 3
+ },
+ "yard_targets": {
+  "scale": 8,
+  "columns": 3,
+  "rows": 2
+ }
+}

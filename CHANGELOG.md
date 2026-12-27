@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-12-27 — Art brief for equipment tiers
+
+- `codex-art/` holds what an image tool needs to draw Fine, Master and Heirloom weapons, shields and armor for Olive Rattan, and a training yard that improves: style sheets and templates cut from the game's own art, written rules, and two prompts. The game itself is unchanged.
+- Validation: the style sheets and a selection of the templates looked at by eye.
+
 ## 2026-12-27 — Godot prototype: smaller boards
 
 - Quick Battle, the main menu, the face to face page, every campaign page, the Healing House and the faction choice stand on boards about a fifth smaller, with the arena or village visible around them. Words on the Quick Battle and face to face boards were enlarged within them.

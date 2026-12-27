@@ -1,0 +1,9 @@
+The test sheets are approved. Read codex-art/INSTRUCTIONS.md again and follow it exactly.
+
+Now make all the other sheets from its list, one after another: every remaining file in
+codex-art/templates/, and yard_extras. Use the approved sheets in codex-art/from-codex/ as extra
+style references, so that a tier has the same materials and ornaments on every weapon.
+
+Do not draw with code. Save each sheet with the same name in codex-art/from-codex/, go through the
+checklist for each, and repeat a sheet if a point fails. At the end list the files and say honestly which
+ones you are not sure about.

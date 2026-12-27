@@ -1,0 +1,16 @@
+Read codex-art/INSTRUCTIONS.md completely and follow it exactly.
+
+This is a test round. Make only these three sheets:
+1. blade-a_weapon
+2. shield-b_shield
+3. yard_targets
+
+For each one, use image generation with the template from codex-art/templates/ as the picture to
+edit, and codex-art/style_weapons.png and codex-art/style_fighters.png as style references (for the
+yard also codex-art/style_village.png). Do not draw with code.
+
+The most important thing is that the new objects look like the same pixel artist made them: the
+same block size, the same thick black outline, the same warm colors, no smooth or glowing edges.
+
+Save them with the same names in codex-art/from-codex/, compare each with the references, go
+through the checklist, and repeat a sheet if a point fails. Then show me all three and stop.
