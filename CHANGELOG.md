@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-12-27 — Godot prototype: smaller fight screen
+
+- Name plates, team plates and the middle sign are about a quarter smaller, and the message and buttons at the bottom are smaller and closer to the edge, so more of the arena shows. Small words were enlarged within the plates to stay readable.
+- Validation: fight-screen overlap checks for every fighter, team battles, quick battle, one village's three seasons through their screens, and the packed page in Chromium.
+
 ## 2026-12-26 — Godot prototype: skills earned by a bar, and everything balanced anew
 
 - The class skill is no longer used once per fight. A bar under each name fills with hits given and taken, blocks and dodges, faster with more Loob; when it is full the skill comes at the next good moment and the bar begins again. In team battles it stands under the health of each fighter. Mastery now fills the bar faster.

@@ -12,6 +12,7 @@ const DATU_FACTION := {"datu-0": "olive-rattan", "datu-1": "indigo-clay", "datu-
 const DATU_ATTACKS := { ## the rules give a Datu plain strikes: show ones that suit the weapon
 	"blade": ["bladeCut", "bladeThrust", "bladeSweep"], "spear": ["spearThrust", "spearSweep", "spearJab"], "shield": ["shieldCut", "shieldBash", "shieldCut"]}
 const BAR := 290.0 ## width of a health bar
+const SMALL := 0.74 ## the plates along the top are drawn at this size
 const CRAFT := 172.0 ## and of the bar under it, for the class skill
 const IVORY := Color("f7e7c6")
 
@@ -172,7 +173,7 @@ func _clash(value: int, again: bool) -> void:
 	many.fill(ids)
 	_begin(again)
 	_count()
-	_fit(message, "%s against %s." % [many.camp(0), many.camp(1)], 22)
+	_fit(message, "%s against %s." % [many.camp(0), many.camp(1)], 17)
 	camera.position = Vector2(768, 560)
 
 
@@ -202,8 +203,8 @@ func new_fight(value: int, again := false) -> void:
 		sheet_hurt = [Care.is_hurt(picked[0]), Care.is_hurt(picked[1])]
 	_stand(picked, 1)
 	for i in 2:
-		_fit(titles[i], _name(i), 21)
-		_fit(trades[i], "Datu" if picked[i] in DATU_FACTION else TITLES[fighters[i].type], 15)
+		_fit(titles[i], _name(i), 23)
+		_fit(trades[i], "Datu" if picked[i] in DATU_FACTION else TITLES[fighters[i].type], 18)
 		quivers[i].add_theme_color_override("font_color", Color("ff9c7c") if sheet_hurt[i] else IVORY)
 		faces[i].texture = Lodge.portrait(picked[i])
 		cloths[i].texture = Lodge.cloth(Lodge.faction_of(picked[i]))
@@ -214,7 +215,7 @@ func new_fight(value: int, again := false) -> void:
 	units = result.units
 	_schedule()
 	_begin(again)
-	_fit(message, stand_in if stand_in else "%s faces %s." % [_name(0), _name(1)], 22)
+	_fit(message, stand_in if stand_in else "%s faces %s." % [_name(0), _name(1)], 17)
 
 
 ## Everyone in their places, and the sand swept.
@@ -703,13 +704,13 @@ func step(delta: float) -> void:
 		if teams:
 			var left := many.count(ending.winner)
 			_fit(banner, "%s wins" % many.camp(ending.winner), 38)
-			_fit(message, "%s still standing." % (["Nobody is", "One is"][left] if left < 2 else "%d are" % left), 22)
+			_fit(message, "%s still standing." % (["Nobody is", "One is"][left] if left < 2 else "%d are" % left), 17)
 			_show_buttons()
 			return
 		var winner: String = _name(ending.winner)
 		_fit(banner, "%s wins" % winner, 38)
 		plaque.show()
-		_fit(message, result.events[-1].text, 22)
+		_fit(message, result.events[-1].text, 17)
 		if Season.on:
 			_campaign_end()
 		else:
@@ -721,11 +722,11 @@ func step(delta: float) -> void:
 			if Care.on:
 				var told := fresh.map(func(id): return "%s is %s hurt." % [NAMES[id], "seriously" if Care.unfit(id) else "lightly"])
 				told.append("You earn %d gold." % (Care.gold - before))
-				_fit(message, " ".join(told), 22)
+				_fit(message, " ".join(told), 17)
 			for i in 2:
 				var grown := Tribe.gain(picked[i], 25 if i == ending.winner else 18)
 				if grown:
-					_fit(message, message.text + " %s reaches level %d." % [_name(i), grown], 22)
+					_fit(message, message.text + " %s reaches level %d." % [_name(i), grown], 17)
 
 
 ## Shots left, and what the front hand is holding right now.
@@ -929,11 +930,11 @@ func _impact(s: Dictionary) -> void:
 	var calm := 1.0 if teams.is_empty() else 0.35 # one blow among many stops nobody else
 	var heading := 0.0 if side > 0 else PI
 	if teams.is_empty():
-		_fit(message, s.text, 22)
+		_fit(message, s.text, 17)
 	elif s.effect == "hit" and s.hp[b] <= 0:
-		_fit(message, "%s brings down %s." % [NAMES[fighters[s.actor].id], NAMES[fighters[b].id]], 22)
+		_fit(message, "%s brings down %s." % [NAMES[fighters[s.actor].id], NAMES[fighters[b].id]], 17)
 	elif s.skill if s.has("skill") else false:
-		_fit(message, "%s uses %s." % [NAMES[fighters[s.actor].id], BoutSim.SKILL_NAMES[s.skill]], 22)
+		_fit(message, "%s uses %s." % [NAMES[fighters[s.actor].id], BoutSim.SKILL_NAMES[s.skill]], 17)
 	if s.effect == "pickup":
 		return
 	if s.effect == "rally":
@@ -1073,8 +1074,8 @@ func _fit(l: Label, words: String, size: int) -> void:
 	l.text = words
 	if l == message: # its strip is as long as the words
 		strip.visible = words != ""
-		strip.size = Vector2(minf(1240, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 48), 36)
-		strip.position = Vector2(640 - strip.size.x / 2, 600)
+		strip.size = Vector2(minf(1240, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 36), 28)
+		strip.position = Vector2(640 - strip.size.x / 2, 636)
 
 
 func _build_hud() -> void:
@@ -1086,18 +1087,23 @@ func _build_hud() -> void:
 	for i in 2:
 		var align := HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		var other := HORIZONTAL_ALIGNMENT_RIGHT if i == 0 else HORIZONTAL_ALIGNMENT_LEFT
+		var side := Control.new() # each corner of the screen has its own
+		side.scale = Vector2(SMALL, SMALL)
+		side.position = Vector2(10 - 16 * SMALL if i == 0 else 1270 - 1264 * SMALL, 8 - 12 * SMALL)
+		side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		duel.add_child(side)
 		var plate := Panel.new() # name, health and skill on carved wood, beside the face
 		plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		plate.position = Vector2(116 if i == 0 else 834, 12)
 		plate.size = Vector2(330, 104)
 		plate.add_theme_stylebox_override("panel", Lodge.skin("frame", 13))
-		duel.add_child(plate)
+		side.add_child(plate)
 		var frame := Panel.new()
 		frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		frame.position = Vector2(16 if i == 0 else 1160, 12)
 		frame.size = Vector2(104, 104)
 		frame.add_theme_stylebox_override("panel", Lodge.skin("frame", 13))
-		duel.add_child(frame)
+		side.add_child(frame)
 		var cloth := TextureRect.new() # the face stands on its faction's cloth, inside the wood
 		cloth.texture_filter = Lodge.SOFT
 		cloth.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1113,10 +1119,10 @@ func _build_hud() -> void:
 		who.flip_h = i == 1
 		frame.add_child(who)
 		faces.append(who)
-		titles.append(_label(plate, Rect2(20 if i == 0 else 140, 15, 170, 26), 21, align))
+		titles.append(_label(plate, Rect2(20 if i == 0 else 140, 15, 170, 26), 23, align))
 		titles[i].add_theme_font_override("font", Lodge.BOLD)
 		titles[i].add_theme_color_override("font_color", Lodge.GOLD)
-		trades.append(_label(plate, Rect2(194 if i == 0 else 20, 15, 116, 26), 15, other))
+		trades.append(_label(plate, Rect2(194 if i == 0 else 20, 15, 116, 26), 18, other))
 		var back := Panel.new()
 		back.position = Vector2(20, 43)
 		back.size = Vector2(BAR, 22)
@@ -1127,7 +1133,7 @@ func _build_hud() -> void:
 		back.add_child(ghost)
 		var fill := ColorRect.new()
 		back.add_child(fill)
-		var number := _label(back, Rect2(8, 0, BAR - 16, 22), 16, align)
+		var number := _label(back, Rect2(8, 0, BAR - 16, 22), 18, align)
 		number.add_theme_font_override("font", Lodge.BOLD)
 		bars.append([fill, ghost, number])
 		var well := Panel.new() # the skill's name stands in the bar that fills for it
@@ -1140,15 +1146,16 @@ func _build_hud() -> void:
 		earns.size = Vector2(0, 17)
 		well.add_child(earns)
 		wells.append(earns)
-		crafts.append(_label(well, Rect2(8, -2, CRAFT - 16, 24), 15, align))
-		quivers.append(_label(plate, Rect2(202 if i == 0 else 20, 66, 108, 24), 15, other))
+		crafts.append(_label(well, Rect2(8, -2, CRAFT - 16, 24), 18, align))
+		quivers.append(_label(plate, Rect2(202 if i == 0 else 20, 66, 108, 24), 18, other))
 	strip = Panel.new() # what just happened, readable on sand, mud and crowd alike
 	strip.add_theme_stylebox_override("panel", _box(Color("1d100bc8"), Color(0, 0, 0, 0), 8))
 	layer.add_child(strip)
-	message = _label(layer, Rect2(20, 600, 1240, 36), 21, HORIZONTAL_ALIGNMENT_CENTER)
+	message = _label(layer, Rect2(20, 636, 1240, 28), 17, HORIZONTAL_ALIGNMENT_CENTER)
 	plaque = Panel.new() # between the health bars, clear of the crowd and the buttons
 	plaque.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	plaque.position = Vector2(476, 10)
+	plaque.scale = Vector2(SMALL, SMALL)
+	plaque.position = Vector2(640 - 164 * SMALL, 8)
 	plaque.size = Vector2(328, 84)
 	plaque.add_theme_stylebox_override("panel", Lodge.skin("frame", 13))
 	layer.add_child(plaque)
@@ -1156,8 +1163,8 @@ func _build_hud() -> void:
 	banner.add_theme_font_override("font", Lodge.BOLD)
 	banner.add_theme_color_override("font_color", Lodge.GOLD)
 	var row := HBoxContainer.new()
-	row.position = Vector2(20, 648)
-	row.size = Vector2(1240, 52)
+	row.position = Vector2(20, 672)
+	row.size = Vector2(1240, 40)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	layer.add_child(row)
@@ -1179,6 +1186,9 @@ func _build_hud() -> void:
 		else:
 			_open_village())
 	_button(row, "sound", "Sound: on", toggle_sound)
+	for b in row.get_children():
+		b.custom_minimum_size = Vector2(108, 40)
+		b.add_theme_font_size_override("font_size", 16)
 	lodge.names = NAMES
 	lodge.titles = TITLES
 	lodge.factions = FACTIONS
@@ -1255,7 +1265,7 @@ func _campaign_fight() -> void:
 	unseen = agreed != picked
 	agreed = []
 	puddles.prints.clear()
-	_fit(message, ("Datu against Datu. The whole valley is watching." if f.has("final") else "The feast is watching." if f.feast else "A fight to the death against %s, for %d honor." % [FACTIONS[f.from], Season.prize(f)] if f.has("death") else "Your honor is staked: %d more, or %d lost." % [Season.prize(f) * 2, Season.prize(f)] if f.has("stake") else "%s fight against %s, for %d honor." % [Season.GRADES[f.grade], FACTIONS[f.from], Season.prize(f)]) + _underfoot(), 22)
+	_fit(message, ("Datu against Datu. The whole valley is watching." if f.has("final") else "The feast is watching." if f.feast else "A fight to the death against %s, for %d honor." % [FACTIONS[f.from], Season.prize(f)] if f.has("death") else "Your honor is staked: %d more, or %d lost." % [Season.prize(f) * 2, Season.prize(f)] if f.has("stake") else "%s fight against %s, for %d honor." % [Season.GRADES[f.grade], FACTIONS[f.from], Season.prize(f)]) + _underfoot(), 17)
 
 
 ## What the mud means for these two.
@@ -1294,7 +1304,7 @@ func _campaign_end() -> void:
 			outcome += " %s did not get up again." % foe
 		elif won:
 			outcome += " Now share the meal." if Season.rains() and Season.s.after.feast else " What now for %s?" % foe
-	_fit(message, outcome, 22)
+	_fit(message, outcome, 17)
 	_show_buttons()
 
 
@@ -1541,15 +1551,15 @@ func _hud(delta: float) -> void:
 		var low: bool = hp[i] > 0 and hp[i] * 4 <= full # a last quarter that beats like a heart
 		bars[i][0].color = Matchup.TINTS[Lodge.faction_of(picked[i])].lerp(Color("ff8a5c"), (0.5 + 0.5 * sin(time / 130.0)) * 0.7 if low else 0.0)
 		bars[i][2].text = "%d / %d" % [hp[i], full]
-		_fit(crafts[i], _craft(i), 15)
+		_fit(crafts[i], _craft(i), 18)
 		var wide: float = (CRAFT - 4) * earned_shown[i]
 		wells[i].size.x = wide
 		wells[i].position.x = 2.0 if i == 0 else CRAFT - 2 - wide
 		wells[i].color = skill_tint(earned_shown[i], time)
 		if fighters[i].type in RANGED and not picked[i] in DATU_FACTION:
-			_fit(quivers[i], "%d %s%s" % [ammo[i], "arrow" if fighters[i].type == "archer" else "javelin", "" if ammo[i] == 1 else "s"], 15)
+			_fit(quivers[i], "%d %s%s" % [ammo[i], "arrow" if fighters[i].type == "archer" else "javelin", "" if ammo[i] == 1 else "s"], 18)
 		else:
-			_fit(quivers[i], "Hurt" if sheet_hurt[i] else "", 15)
+			_fit(quivers[i], "Hurt" if sheet_hurt[i] else "", 18)
 
 
 ## Dull while it fills, and glowing once the skill is ready.

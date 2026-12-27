@@ -36,13 +36,13 @@ func _init() -> void:
 					if not parts[i].is_visible_in_tree():
 						continue
 					var one: Rect2 = parts[i].get_global_rect()
-					if not Rect2(0, 0, 1280, 720).encloses(one) or parts[i] is Label and parts[i].get_minimum_size().x > one.size.x + 0.5:
+					if not Rect2(0, 0, 1280, 720).encloses(one) or parts[i] is Label and parts[i].get_minimum_size().x > parts[i].size.x + 0.5:
 						bad["out of place: %s" % (parts[i].text if parts[i] is Label else str(one))] = true
 					for j in range(i + 1, parts.size()):
 						if parts[j].is_visible_in_tree() and not parts[i].is_ancestor_of(parts[j]) and one.grow(-1).intersects(parts[j].get_global_rect()):
 							bad["overlap: %s and %s" % [one, parts[j].get_global_rect()]] = true
 				for i in 2:
-					var wood: Rect2 = main.faces[i].get_parent().get_global_rect().grow(-15)
+					var wood: Rect2 = main.faces[i].get_parent().get_global_rect().grow(-15 * main.SMALL)
 					if not wood.encloses(main.faces[i].get_global_rect()):
 						bad["face over its frame"] = true
 				seen += 1

@@ -6,7 +6,7 @@ extends Node2D
 
 const LEFT_ := Color("ffd166") ## the ring and the bar of each side
 const RIGHT_ := Color("7fc4ff")
-const TILE := 78.0
+const TILE := 88.0
 
 var main: Node
 var sim: TeamSim
@@ -130,7 +130,8 @@ func fill(ids: Array) -> void:
 		var plate := Panel.new()
 		plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		plate.size = Vector2(mine.size() * TILE + 26, 116)
-		plate.position = Vector2(16 if which == 0 else 1264 - plate.size.x, 10)
+		plate.position = Vector2(10 if which == 0 else 1270 - plate.size.x * main.SMALL, 8)
+		plate.scale = Vector2(main.SMALL, main.SMALL)
 		plate.add_theme_stylebox_override("panel", Lodge.skin("frame", 13))
 		hud.add_child(plate)
 		for k in mine.size():
@@ -144,13 +145,13 @@ func fill(ids: Array) -> void:
 				p.texture = part[0]
 				p.texture_filter = Lodge.SOFT
 				p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				p.position = Vector2(11, 16)
+				p.position = Vector2((TILE - 56) / 2, 16)
 				p.size = Vector2(56, 56)
 				p.flip_h = which == 1
 				tile.add_child(p)
-			var name_: Label = main._label(tile, Rect2(1, 71, TILE - 2, 18), 14, HORIZONTAL_ALIGNMENT_CENTER)
+			var name_: Label = main._label(tile, Rect2(1, 71, TILE - 2, 18), 17, HORIZONTAL_ALIGNMENT_CENTER)
 			name_.add_theme_constant_override("outline_size", 4)
-			main._fit(name_, main.NAMES[ids[i]], 14)
+			main._fit(name_, main.NAMES[ids[i]], 17)
 			var bars := []
 			for part in [[Color("150a06"), 89, 13], [Color("f0c987"), 90, 6], [LEFT_ if which == 0 else RIGHT_, 90, 6], [Color.WHITE, 97, 4]]:
 				var bar := ColorRect.new()
