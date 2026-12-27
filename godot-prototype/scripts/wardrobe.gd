@@ -23,15 +23,36 @@ const LEGS := ["skirt", "thigh", "shin", "foot"]
 const ARMS := ["weapon", "sidearm", "spare", "shield", "quiver", "arrow"]
 
 
-## The parts, the frame and the picture of one person.
-static func dress(who: String) -> Dictionary:
+## The parts, the frame and the picture of one person, with the tiers of their weapon and
+## their guard. Villages without a cut of better pieces (tools/cut_gear.py) keep the plain ones.
+static func dress(who: String, arms := [0, 0]) -> Dictionary:
 	Fighter.open()
 	if People.is_new(who):
 		return mix(People.look(who))
 	var body: Dictionary = Fighter.data.bodies[who].duplicate(true)
 	if HEAVIES.has(who):
 		body["tall"] = HEAVIES[who][0]
-	return {"parts": Fighter.data.parts[who], "body": body, "sheet": picture(who)}
+	var parts: Dictionary = Fighter.data.parts[who]
+	if arms != [0, 0]:
+		parts = parts.duplicate()
+		for part in parts.keys():
+			var better := finer(who, part, arms)
+			if better:
+				parts[part] = better
+	return {"parts": parts, "body": body, "sheet": picture(who)}
+
+
+static var gear := {}
+
+## A part as it is at these tiers, or nothing if it stays as it is. Brawlers fight with their
+## arms, so their weapon is what they wear on the forearm.
+static func finer(who: String, part: String, arms: Array) -> Dictionary:
+	if gear.is_empty():
+		gear = JSON.parse_string(FileAccess.get_file_as_string("res://art/gear.json"))
+	var one := part.replace("far_", "near_")
+	var with_arm: bool = one == "weapon" or one == "near_fore" and not Fighter.data.parts[who].has("weapon")
+	var found: Dictionary = gear.get(who, {}).get("%s%d" % [one, arms[0 if with_arm else 1]], {})
+	return found.merged({"sheet": load("res://art/%s_gear.png" % who)}) if found else {}
 
 
 static func picture(who: String) -> Texture2D:

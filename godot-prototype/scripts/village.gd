@@ -97,6 +97,8 @@ var grid := AStarGrid2D.new()
 var datu: Villager
 var folk: Array[Villager] = []
 var trainees: Array = []
+var things: Array = [] ## houses, trees, fences and all else that stands outside
+var yard_due := false ## a better training yard waits for the Datu to step out
 var crowns: Array = [] ## roofs and tree tops that thin out while the Datu is behind them
 var clock := 0.0
 var rooms := {}
@@ -188,7 +190,8 @@ func enter(which: int) -> void:
 		c.queue_free()
 	folk = []
 	trainees = []
-	crowns = []
+	things = []
+	yard_due = false
 	_forget()
 	spoken = {}
 	_furnish()
@@ -471,6 +474,19 @@ func _step_out() -> void:
 	datu.position = climb.pop_front()
 	datu.z_index = 1
 	climb.append(_vec(layout.places[room].at) + Vector2(0, 6))
+	if yard_due:
+		better_yard()
+
+
+## The carpenters are done: what stands outside is built again, as good as it is now.
+func better_yard() -> void:
+	yard_due = inside != ""
+	if yard_due:
+		return
+	_lay_out()
+	_furnish()
+	if not open_at(datu.position): # where a post stands now
+		datu.position = grid.get_point_position(_near_tile(datu.position))
 
 
 ## From the ground up to a door.
@@ -478,16 +494,33 @@ func steps(room: String) -> Array:
 	return (outside if inside else {"layout": layout}).layout.steps[room].map(_vec)
 
 
+static var yards := {} ## by faction: what stands in the better training yards, for villages that have pictures of them
+
+## How good the training yard here looks: 0, 1 or 2.
+func _yard() -> int:
+	if not yards.has(faction):
+		var file := "res://art/village_map/yard%d.json" % faction
+		yards[faction] = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else []
+	return mini(int(Season.s.yard), yards[faction].size()) if Season.on and faction == int(Season.s.faction) else 0
+
+
 ## This faction's village; each is read and surveyed once.
 func _lay_out() -> void:
-	if not villages.has(faction):
+	var better := _yard()
+	var key := faction + 10 * better
+	if not villages.has(key):
 		layout = JSON.parse_string(FileAccess.get_file_as_string("res://art/village_map/village%d.json" % faction))
 		walk = (load("res://art/village_map/walk%d.png" % faction) as Texture2D).get_image()
+		if better: # new targets for the old ones, and what stands beside them
+			var yard: Dictionary = yards[faction][better - 1]
+			layout.pieces = layout.pieces.filter(func(p): return not p.target) + yard.pieces.map(func(p): return p.merged({"sheet": "yard"}))
+			for s in yard.solid:
+				walk.fill_rect(Rect2i(int(s[0]) / 2, int(s[1]) / 2, int(s[2]) / 2, int(s[3]) / 2), Color.BLACK)
 		_survey()
-		villages[faction] = [layout, walk, grid]
-	layout = villages[faction][0]
-	walk = villages[faction][1]
-	grid = villages[faction][2]
+		villages[key] = [layout, walk, grid]
+	layout = villages[key][0]
+	walk = villages[key][1]
+	grid = villages[key][2]
 	ground.texture = load("res://art/village_map/ground%d.png" % faction)
 	if signs:
 		return
@@ -520,7 +553,12 @@ func _survey(rim := 0) -> void:
 
 
 func _furnish() -> void:
+	for one in things:
+		one.queue_free()
+	things = []
+	crowns = []
 	var sheet: Texture2D = load("res://art/village_map/pieces%d.png" % faction)
+	var better: Texture2D = load("res://art/village_map/yard%d.png" % faction) if yards[faction] else null
 	for p in layout.pieces:
 		if faction == 1 and p.tree and Season.autumn() >= 0: # its rice, which now stands as cut
 			continue
@@ -532,13 +570,14 @@ func _furnish() -> void:
 			if box.size.y < 1:
 				continue
 			var s := Sprite2D.new()
-			s.texture = sheet
+			s.texture = better if p.has("sheet") else sheet
 			s.region_enabled = true
 			s.region_rect = box
 			s.centered = false
 			s.position = Vector2(at.x, p.depth)
 			s.offset = Vector2(0, at.y - p.depth + (cut if part == 1 else 0.0))
 			actors.add_child(s)
+			things.append(s)
 			if part == 0:
 				crowns.append([s, Rect2(at, box.size), p.depth])
 				if p.tree:
@@ -623,9 +662,9 @@ func _people() -> void:
 			break
 		ids.erase(who)
 		var f := Fighter.new()
-		f.setup(who, 1.0)
+		f.setup(who, 1.0, Tribe.arms(who))
 		f.scale = Vector2.ONE * 0.365
-		f.position = Vector2(post.at[0] + post.from[2] * 0.5 - REACH[f.type], post.depth + 2) # beside the target, at arm's length
+		f.position = Vector2(post.get("mid", post.at[0] + post.from[2] * 0.5) - REACH[f.type], post.depth + 2) # beside the target, at arm's length
 		f.plant()
 		actors.add_child(f)
 		trainees.append({"f": f, "type": f.type, "moves": _drills(f.type), "move": "", "ms": 0.0, "rest": randf_range(0.4, 2.0), "from": {}, "blend": 1.0, "hit": false})

@@ -634,7 +634,8 @@ func who(what: String, k := 0) -> void:
 		stake = false
 		var more: bool = Season.s.yard < Season.YARD.size()
 		var yard := l._press(body, Rect2(LEFT, 604, 290, 50), "Improve the yard, %d gold" % Season.YARD[Season.s.yard] if more else "The yard is at its best", func():
-			Season.improve()
+			if Season.improve():
+				village.better_yard()
 			village._tell_day()
 			who("train"))
 		yard.name = "yard"

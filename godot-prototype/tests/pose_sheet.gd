@@ -1,6 +1,7 @@
 extends Node2D
 ## Development aid: draws poses of any fighters to one picture.
 ## xvfb-run godot --path . res://tests/pose_sheet.tscn -- out.png id,id [guard,move,move:ms] [scale]
+## ARMS=32 gives them tiers of weapon and guard.
 ## WAY=river or hawk shows that way of moving instead of the fighter's own.
 
 func _ready() -> void:
@@ -31,7 +32,7 @@ func _ready() -> void:
 		var shot: Array = shots[i]
 		var f := Fighter.new()
 		view.add_child(f)
-		f.setup(shot[0], 1.0)
+		f.setup(shot[0], 1.0, [int(OS.get_environment("ARMS").left(1)), int(OS.get_environment("ARMS").right(1))])
 		f.way = _way(shot[0], f.type)
 		f.pose = Poses.guard(f.way)
 		f.face = "calm"

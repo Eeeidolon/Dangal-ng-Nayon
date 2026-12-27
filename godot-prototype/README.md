@@ -26,6 +26,7 @@ Open this folder in Godot 4.8 and press Play. **Change fighter** and
 | `tools/village_colors.py` | Measures the color card of each village from its fighters |
 | `tools/make_village_heads.py` | Marks where the head is on every village figure, so that a random mandirigma can wear another one; `tests/new_people.gd` and `tests/walkers.gd` take pictures of random people |
 | `tools/roster.py` | Where to cut each fighter: outlines, joints and hand repairs |
+| `tools/cut_gear.py`, `tools/cut_yard.py` | Fit the better weapons, shields, armor and training yards in `../codex-art/from-codex/` to today's fighters and village (`art/gear.json`, `art/*_gear.png`, `art/village_map/yard0.*`) |
 | `tools/pack_single_page.py` | Packs the web export into one HTML file |
 
 Checks, run from this folder (tests/village.gd -- 0, 1 or 2 watches village life with one faction):
@@ -36,6 +37,7 @@ godot --headless --path . --script tests/parity.gd -- /tmp/ref.json   # rules ma
 godot --headless --path . --script tests/tribe.gd -- 0   # talent rules, and what each skill is worth (parts 0 to 3)
 godot --headless --path . --script tests/balance.gd -- 0 # who beats whom, shots against close combat; 1 and 2: what attributes are worth
 godot --headless --path . --script tests/matchup.gd   # the comparison before a fight shows what really happens in it; with a folder it takes pictures
+godot --headless --path . --script tests/gear.gd   # better gear has its pictures, joints and owners; better yards leave every way open
 godot --headless --path . --script tests/quick.gd   # quick battles keep nothing and leave every save alone
 godot --headless --path . --script tests/team_rules.gd -- 200   # many against many: fair to sides and classes, always ends
 godot --headless --path . --script tests/clash.gd -- 0 7   # and as shown: nobody jumps, every blow reaches, a replay is the same

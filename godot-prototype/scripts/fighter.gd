@@ -22,6 +22,7 @@ var lifting := false
 var puppet := Puppet.new()
 var picture := Sprite2D.new()
 var face := "calm"
+var arms := [0, 0] ## tiers of the weapon and the guard they are drawn with
 var body: Dictionary
 var pose: Dictionary
 var flash := 0.0
@@ -43,11 +44,12 @@ static func open() -> void:
 
 ## `who` is a roster id such as "rust-sand-shield-b", or someone from People. Can be
 ## called again to change fighter.
-func setup(who: String, side: float) -> void:
+func setup(who: String, side: float, gear := [0, 0]) -> void:
 	open()
 	id = who
+	arms = gear
 	facing = side
-	var made := Wardrobe.dress(who)
+	var made := Wardrobe.dress(who, gear)
 	body = made.body
 	puppet.parts = made.parts
 	puppet.sheet = made.sheet

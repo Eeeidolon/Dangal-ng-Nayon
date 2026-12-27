@@ -1,5 +1,13 @@
 # Change history
 
+## 2026-12-27 — Olive Rattan gear and training yard that look better with every tier
+
+- Godot prototype: all 22 sheets from `codex-art/from-codex/` are in the game. Olive Rattan weapons, shields and armor now look Plain, Fine, Master or Heirloom in the arena and at the practice targets, by the tiers their owner has. Shield Fighters show their guard as the shield, everyone else as breast, shoulder and forearm armor; for Brawlers the forearm guard is the weapon.
+- Every piece is laid over today's by its grip, so hands, reach and bow strings stay where they were. Armor is fitted to each fighter's own chest and arms. New blades got the steel colours of the old ones.
+- The Olive training yard changes with both improvements: sturdier targets and a rack of weapons, then carved ones and a roofed shelter. It is rebuilt at once, and people walk round it.
+- Rules, saves and pacing are unchanged. Indigo Clay and Rust Sand keep their plain look until they have art of their own.
+- Validation: new `tests/gear.gd` (294 pieces, both yards, also from the exported game) 0 problems; every kind of pose of nine fighters in Heirloom gear, all 18 in guard and both yards looked at by eye; clash, hud, quick, matchup, settle, care, tribe, season, soak, grip, village and three season-screen runs 0 problems; web build opened in a browser.
+
 ## 2026-12-27 — Transparent backgrounds for all delivered art sheets
 
 - Converted all 22 PNGs in `codex-art/from-codex/` to RGBA with transparent backgrounds, including interior openings. Removed magenta-key background pixels and residual magenta edge fringes without regenerating or resizing the designs.

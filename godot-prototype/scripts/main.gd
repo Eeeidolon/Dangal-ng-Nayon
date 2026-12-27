@@ -141,19 +141,20 @@ func _ready() -> void:
 
 
 ## Whoever fights next takes their place in the arena, the first `left` of them on the left.
-func _stand(ids: Array, left: int) -> void:
+func _stand(ids: Array, left: int, again := false) -> void:
 	while fighters.size() > ids.size():
 		var gone: Fighter = fighters.pop_back()
 		actors.remove_child(gone)
 		gone.queue_free()
 	for i in ids.size():
 		var side := 1.0 if i < left else -1.0
+		var arms: Array = sheets[i].get("arms", [0, 0]) if again and sheets.size() == ids.size() else Tribe.arms(ids[i]) # a replay shows what they had
 		if i == fighters.size():
 			fighters.append(Fighter.new())
-			fighters[i].setup(ids[i], side)
+			fighters[i].setup(ids[i], side, arms)
 			actors.add_child(fighters[i])
-		elif fighters[i].id != ids[i]:
-			fighters[i].setup(ids[i], side)
+		elif fighters[i].id != ids[i] or fighters[i].arms != arms:
+			fighters[i].setup(ids[i], side, arms)
 		fighters[i].facing = side
 	for one in [[hp, 0.0], [hp_shown, 0.0], [earned, 0.0], [earned_shown, 0.0], [shown_action, ""], [blend_from, {}], [blend_age, 1.0], [walked, 0.0], [ammo, 0], [_aloft, false]]:
 		one[0].resize(ids.size())
@@ -163,7 +164,7 @@ func _stand(ids: Array, left: int) -> void:
 ## Many against many. Nothing is ever earned there.
 func _clash(value: int, again: bool) -> void:
 	var ids: Array = teams[0] + teams[1]
-	_stand(ids, teams[0].size())
+	_stand(ids, teams[0].size(), again)
 	unseen = false
 	if not again:
 		sheets = []
@@ -201,7 +202,7 @@ func new_fight(value: int, again := false) -> void:
 	if not again:
 		unseen = true
 		sheet_hurt = [Care.is_hurt(picked[0]), Care.is_hurt(picked[1])]
-	_stand(picked, 1)
+	_stand(picked, 1, again)
 	for i in 2:
 		_fit(titles[i], _name(i), 23)
 		_fit(trades[i], "Datu" if picked[i] in DATU_FACTION else TITLES[fighters[i].type], 18)
