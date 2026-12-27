@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-27 — Gapless menu, village and arena music loops
+
+- Added edited stereo 48 kHz Ogg Vorbis loops for menu (126.195 s), village (122.215 s) and arena (44.311 s), with matching-passage selection and smooth tail-to-preroll crossfades. Godot import settings enable whole-file looping at offset zero. Original five MP3s and result cues are unchanged.
+- Added a reproducible FFmpeg/NumPy build script, an edit/validation manifest, and updated Claude's handoff to use the Ogg playback assets. No gameplay music routing was added.
+- Validation: decoded sample counts match the edits exactly; no clipping, silence gap or excessive waveform jump at the repeat boundary. Godot 4.8 loads each imported stream with looping enabled and continues playback across its end. Original source hashes match; whitespace checks pass. In-game listening and music-controller integration remain for Claude.
+
 ## 2026-12-27 — Five user-supplied music tracks for integration
 
 - Added the original five uploaded MP3s under `godot-prototype/sound/music/`, plus a handoff README mapping menu, village and arena loops and one-shot victory and defeat cues. The note records persistent playback, volume controls, transitions and loop-boundary checks for Claude to implement.
