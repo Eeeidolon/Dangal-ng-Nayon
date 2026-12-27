@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-12-27 — Five user-supplied music tracks for integration
+
+- Added the original five uploaded MP3s under `godot-prototype/sound/music/`, plus a handoff README mapping menu, village and arena loops and one-shot victory and defeat cues. The note records persistent playback, volume controls, transitions and loop-boundary checks for Claude to implement.
+- Validation: all five files fully decode with FFmpeg, report stereo 48 kHz MP3 audio, and match the uploads by SHA-256. Original filenames, embedded metadata and file bytes are preserved. No playback code or loop settings were changed; Godot playback and seamless looping remain to be checked during integration.
+
 ## 2026-12-27 — Equipment tiers set aside in the roadmap
 
 - `ROADMAP.md` records what is built of the equipment tiers and what waits: tiers in Quick Battle, art for Indigo Clay and Rust Sand, gear in the village, on portraits and at the smith, and the gold on Heirloom blades.
