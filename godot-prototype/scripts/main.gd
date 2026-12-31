@@ -368,6 +368,8 @@ func _reaction(s: Dictionary, defender: String, roll: int) -> String:
 		return ""
 	if s.has("defense"):
 		return "hold"
+	if s.get("clash", false):
+		return "parry"
 	if s.effect == "dodge":
 		if s.has("projectile"):
 			return ["duck", "slip", "dodge"][roll % 3]
@@ -476,7 +478,7 @@ func _schedule() -> void:
 		middle = clampf(middle, 330 + gap / 2, 1206 - gap / 2)
 		if ranged:
 			middle = _middle(s.positions, gap)
-		var y := 575 + 62 * sin(k * 0.55 + wander)
+		var y := 575 + 62 * sin(k * 0.55 + wander) if ranged else 575.0
 		var at_a := Vector2(middle - side * gap / 2, y + 2)
 		var at_b := Vector2(middle + side * gap / 2, y)
 		s.contact = Vector2(at_a.x + side * tip.x * Fighter.ART, y + tip.y * Fighter.ART)
@@ -533,14 +535,15 @@ func _schedule() -> void:
 			_stop(b, t, at_b, true)
 			at_b.x += side * 12 * Fighter.SIZE
 			_stop(b, t + 110, at_b)
-		_stop(a, t + 240, at_a)
-		if k + 1 < strikes.size():
+		var settle := 240 if ranged else (110 if s.step > 1 else 170)
+		_stop(a, t + settle, at_a)
+		if ranged and k + 1 < strikes.size():
 			var pause: float = strikes[k + 1].t - strikes[k + 1].windup * 0.45 - t
 			if pause > 750: # step out of reach, then come back in
 				var out := minf(46, pause * 0.035)
 				_stop(a, t + pause * 0.62, at_a - Vector2(side * out, -10))
 				_stop(b, t + pause * 0.62, at_b + Vector2(side * out, 8))
-		elif ending and ending.loser >= 0 and not shot: # draw the weapon clear of the beaten fighter
+		elif k + 1 == strikes.size() and ending and ending.loser >= 0 and not shot: # draw the weapon clear of the beaten fighter
 			_stop(a, t + 470, at_a - Vector2(side * 110 * Fighter.SIZE, 0))
 	for w in walks:
 		if w.before == strikes.size():
@@ -968,6 +971,11 @@ func _impact(s: Dictionary) -> void:
 		arena.cheer(fighters[s.actor].position, 0.8, 1.2)
 		crowd.react("cheer")
 		return
+	var above := fighters[s.actor].position + Vector2(0, -335) * Fighter.SIZE
+	if s.get("counter", false):
+		_call(above, "Counter", Color("d8e8b0"), 30)
+	elif s.get("step", 1) > 1 and s.effect == "hit" and s.blow > 0 and not s.skill:
+		_call(above, "Combo strike %d" % s.step, Color("ffcf5e"), 30)
 	if s.effect == "hit" and s.has("shove"):
 		freeze = 0.05 * calm
 		shake = 5.0 * calm
@@ -995,10 +1003,12 @@ func _impact(s: Dictionary) -> void:
 		arena.cheer(s.contact, 1.0 if final else (0.75 if strong else 0.34), 9.0 if final else (1.1 if strong else 0.6))
 		crowd.react("roar" if final else ("cheer" if strong else "clap"))
 	elif s.effect == "block":
-		freeze = 0.04 * calm
-		shake = 2.5 * calm
-		effects.burst(s.contact, 13, Color("fff3c4"), 520, heading + PI, 1.3)
-		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, BoutSim.SKILL_NAMES[s.defense] if s.has("defense") else "Block" if teams.is_empty() else "", Color("ffcf5e") if s.has("defense") else Color("cfe3ea"), 34 if s.has("defense") else 28)
+		var clash: bool = s.get("clash", false)
+		freeze = (0.07 if clash else 0.04) * calm
+		shake = (4.0 if clash else 2.5) * calm
+		effects.burst(s.contact, 20 if clash else 13, Color("fff3c4"), 520, heading + PI, 1.3)
+		var label: String = BoutSim.SKILL_NAMES[s.defense] if s.has("defense") else ("Clash" if clash else "Block" if teams.is_empty() else "")
+		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, label, Color("ffcf5e") if s.has("defense") or clash else Color("cfe3ea"), 30)
 		sound.play("block")
 	else:
 		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, "Dodge" if teams.is_empty() else "", Color("d8e8b0"), 28)

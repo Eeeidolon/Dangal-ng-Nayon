@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-31 — Hachiri-inspired combat exchanges in the Godot prototype
+
+- Duels and team fights use quicker, more varied combo follow-ups. Blade Fighters can link a charged Guard Break into a combo. A dodge can open a counter, and two ready melee fighters can meet weapon to weapon in a clash that deals no damage.
+- Team fighters close distance more directly and keep their target through an exchange. Melee duels spend less time stepping away and closing the gap again. The arena calls out combo strikes, counters, and clashes.
+- Validation in Godot 4.8 covered the new exchanges in seeded 1v1 and 2v2 fights, Quick Battle, 12 playback and replay checks, 240 team simulations, 120 idle checks, and campaign simulations. Browser rules parity matched all 8,100 bouts.
+
 ## 2026-12-27 — Music in the Godot prototype, with its own volume
 
 - The five tracks play in the game: the menu loop in the main menu and while a quick battle is put together, the village loop in the village and on every campaign and mandirigma screen, the arena loop during fights, and "Pride of the Village" or "The Final Pitch" once at the end of a fight. One controller (`scripts/music.gd`) plays all of it. Screens that share a loop never restart it, different loops cross in 1.4 seconds, and the arena loop is silent before a result tune starts.

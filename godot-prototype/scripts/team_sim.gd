@@ -41,10 +41,12 @@ var struck: Array = [] ## when the last blow on each lands, already decided
 var own: Array = [] ## when each strikes themselves
 var shoves: Array = [] ## being pushed or stepping aside: {by, from, until}
 var ready_at: Array = [] ## since when each could have struck
+var look_again: Array = [] ## keep an opponent through the current exchange
 var last_touch: Array = []
 var reeling: Array = [] ## until when someone pushed off by an archer finds their feet
 var errands: Array = [] ## the arrow or javelin someone is on the way to
 var _hits: Array = []
+var left_first: bool
 
 
 func _init(everyone: Array, left: int, seed_value: int) -> void:
@@ -52,6 +54,7 @@ func _init(everyone: Array, left: int, seed_value: int) -> void:
 	fighters = everyone
 	size = left
 	many = everyone.size()
+	left_first = seed_value % 2 == 0
 	units = everyone.map(lot)
 	hp = units.map(func(u): return u.max_hp)
 	datu = everyone.map(func(f): return f.get("isDatu", false))
@@ -63,12 +66,12 @@ func _init(everyone: Array, left: int, seed_value: int) -> void:
 			["threat_at", -INF], ["rally_until", 0.0], ["measured", null], ["facing", 1.0], ["interrupted", 0], ["pending", null],
 			["landed", 0], ["taken", 0], ["rest", 0.0], ["after", ""], ["breath", true],
 			["keep_last", -1], ["foe", 0], ["pos", null], ["aims", -1], ["acts", null], ["struck", -INF], ["own", -INF],
-			["shoves", null], ["ready_at", INF], ["last_touch", -INF], ["errands", null], ["reeling", -INF], ["speeds", Vector2.ZERO], ["leads", 480.0]]:
+			["shoves", null], ["ready_at", INF], ["look_again", 0.0], ["last_touch", -INF], ["errands", null], ["reeling", -INF], ["speeds", Vector2.ZERO], ["leads", 480.0]]:
 		var list := []
 		list.resize(many)
 		list.fill(each[1])
 		set(each[0], list)
-	next_attack = range(many).map(func(i): return OPENING + rng() * 500 + (900 if _ranged(i) else 0))
+	next_attack = range(many).map(func(i): return OPENING + (900 if _ranged(i) else 0))
 	for i in many:
 		var mine := i < size
 		var row := i if mine else i - size
@@ -117,10 +120,11 @@ func simulate() -> Dictionary:
 		clock += STEP
 		if clock > OPENING:
 			for i in many:
-				if hp[i] > 0 and (aims[i] < 0 or hp[aims[i]] <= 0 or (int(clock / STEP) + i) % 5 == 0): # a look around now and then
+				if hp[i] > 0 and acts[i] == null and (aims[i] < 0 or hp[aims[i]] <= 0 or (combos[i] == null and clock >= look_again[i])):
 					_choose(i)
 			var line := range(many) # nobody is always asked first
-			line.sort_custom(func(a, b): return next_attack[a] < next_attack[b] if next_attack[a] != next_attack[b] else a < b)
+			line.sort_custom(func(a, b):
+				return next_attack[a] < next_attack[b] if next_attack[a] != next_attack[b] else (a < b if left_first else a > b))
 			for i in line:
 				if hp[i] > 0 and acts[i] == null:
 					_decide(i)
@@ -143,8 +147,9 @@ func simulate() -> Dictionary:
 
 # --- Whom to fight -----------------------------------------------------------
 
-## The nearest, but rather someone who is not already surrounded.
+## Prefer another reachable opponent if an ally is already keeping this one busy.
 func _choose(i: int) -> void:
+	look_again[i] = clock + 900
 	var best := -1
 	var least := INF
 	for j in many:
@@ -158,7 +163,7 @@ func _choose(i: int) -> void:
 			var crowd := 0
 			for k in many:
 				crowd += int(k != i and hp[k] > 0 and side(k) == side(i) and aims[k] == j and not _shoots(k))
-			far += 210 * crowd if crowd < 3 else 900
+			far += 135 * crowd
 			if _shoots(j): # those in front keep the bows and javelins safe
 				far += BEHIND
 		if far < least:
@@ -255,7 +260,8 @@ func _decide(i: int) -> void:
 	if ready_at[j] < ready_at[i] and acts[j] == null and not shot and clock - ready_at[j] < 1500:
 		return
 	var c := maxf(when, clock + lead)
-	c = maxf(c, maxf(struck[j] + BREATHER, own[j] + 230))
+	var interval := 325.0 if combos[i] != null and not shot else BREATHER
+	c = maxf(c, maxf(struck[j] + interval, own[j] + 230))
 	c = maxf(c, struck[i] + (210.0 if not shot else 210 + flight))
 	if c > clock + lead + (700 if shot else 120): # a drawn bow waits for a clear moment
 		return
@@ -313,7 +319,7 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 			_prepare_counter(a)
 		return
 	var breaking := false
-	if not (follow and follow.has("skill")) and _ready_skill(a, "blade"):
+	if not (follow and follow.has("skill")) and _blade_break(a, step):
 		used_skill[a] = true
 		breaking = true
 	var opening: bool = not follow and step == 1 and _ready_skill(a, "spear")
@@ -328,6 +334,8 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 	if countering:
 		counter_opening[a] = false
 	var swing := _strike(a, b, skill, step)
+	if countering:
+		strikes[-1].counter = true
 	if skill == "heavy" and swing.effect != "hit":
 		next_attack[a] = maxf(next_attack[a], at + units[a].interval + 450)
 	if swing.effect == "hit" and (opening or skill == "breakingArc"):
@@ -341,13 +349,18 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 		_consider_combo(a, b, step, swing.effect)
 	if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and not shot:
 		_queue_counter(b, a)
-	elif swing.effect == "dodge":
-		_prepare_counter(b)
+	elif swing.effect == "dodge" and (not shot or _trait(b, "skirmisher")) and acts[b] == null and _prepare_counter(b):
+		aims[b] = a
+		look_again[b] = counter_until[b]
 
 
 func _queue(action: Dictionary) -> void:
 	action.foe = foe[action.actor]
 	super(action)
+
+
+func _can_meet(a: int, b: int) -> bool:
+	return acts[b] == null and aims[b] == a and places[b].distance_to(_post(b, a)) <= 85 and super(a, b)
 
 
 ## How far someone can be pushed before the edge of the sand.
@@ -480,13 +493,8 @@ func _walk_on(i: int, dt: float) -> void:
 			goal.y = places[j].y - clampf(way.y, -absf(way.x) * 0.16, absf(way.x) * 0.16)
 	else:
 		goal = _post(i, j)
-		var here := signf(places[i].x - places[j].x)
-		if here != signf(goal.x - places[j].x): # around, not through
-			goal.y = places[j].y + (78 if places[i].y >= places[j].y else -78)
-			if goal.y > SAND.end.y or goal.y < SAND.position.y:
-				goal.y = places[j].y + (78 if goal.y < places[j].y else -78)
-		else:
-			goal.x += here * 20 # just out of reach until it is time
+		if places[i].distance_to(goal) <= 28:
+			goal = places[i]
 	goal = _inside(goal)
 	var way_: Vector2 = goal - places[i]
 	var wish := way_.limit_length(1) * minf(_top(i), way_.length() * 7)
