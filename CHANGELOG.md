@@ -1,5 +1,18 @@
 # Change history
 
+## 2026-12-31 — Faster exchanges, real clashes and sprints, measured against Hachiri
+
+- Review of the previous combat change: the direction was right, but blows in a string still came 480 ms apart, a clash was a single parry without a winner, nobody ever ran, and both stood still in the middle of the arena. Words piled up over the fighters, and Heavy Fighters pushed with the haft from inside their opponent. All of this is changed.
+- **Closing in:** duellists step apart between exchanges and sprint back in, with dust and a short smear behind them. Team fighters sprint over longer ways and strike straight out of the run. No pause between two exchanges in a melee duel lasts longer than about a second.
+- **Strings:** up to five blows for Skirmishers and Brawlers, four for Blade and Staff, three for Shield, Spear and Heavy, about 275 ms apart. The last blow of a full string throws the opponent back or knocks them over, and they roll up again.
+- **Counters:** a dodge is answered after about 0.3 s, now also a stopped blow at times. Quick fighters can duck under the weapon and strike from behind, so duellists change sides.
+- **Clashes:** both swing and the weapons meet for two to four beats. Then both spring apart, or one breaks through and the next blow lands for certain.
+- One word at a time over each fighter, strings count up in place, and damage numbers no longer cover each other or the health bars in team fights. The camera leans in on strong blows.
+- Every blow by hand does less damage (72%), because there are more of them. Fights last as long as before. Class weights are tuned again, and the numbers shown before a fight follow the new rules.
+- `codex-art/combat-effects/INSTRUCTIONS.md` asks for nine effect sheets (clash, hits, guard, dust) with poses, timing and file requirements. No new body art is needed.
+- New `tests/lively.gd` measures how lively fights are. Duels went from 82 to 117 blows a minute (Hachiri: 108 to 123), longest string on average from 2.2 to 3.5 (Hachiri: 3.9 to 4.6), and from no sprints to 2.4 a fight.
+- Validation in Godot 4.8: browser rules parity, all 8,100 bouts the same; 104 duels and 25 team battles played at 60 fps with nobody jumping, no blow unseen and every replay the same; class win rates 46 to 50% in duels and 45 to 55% three against three and five against five; exchanges, idle, hud, matchup, tribe, care, season, settle, quick, grip, music and season screens without problems; web build played in Chromium.
+
 ## 2026-12-31 — Hachiri-inspired combat exchanges in the Godot prototype
 
 - Duels and team fights use quicker, more varied combo follow-ups. Blade Fighters can link a charged Guard Break into a combo. A dodge can open a counter, and two ready melee fighters can meet weapon to weapon in a clash that deals no damage.

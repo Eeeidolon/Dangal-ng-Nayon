@@ -16,9 +16,11 @@ const BEHIND := 170.0 ## how much farther away an archer behind the others seems
 const REEL := 300.0
 ## Damage against that of a duel. Where many fight, someone else keeps the opponent of a bow
 ## or a javelin busy, and whoever has to get close is struck from two sides.
-const CROWD := {"javelin": 0.75, "archer": 0.8, "skirmisher": 1.33, "blade": 1.22, "brawler": 1.22, "heavy": 0.96, "staff": 1.09, "spear": 0.95, "shield": 1.03}
+const CROWD := {"javelin": 0.93, "archer": 0.88, "skirmisher": 1.26, "blade": 1.12, "brawler": 1.24, "heavy": 0.95, "staff": 0.99, "spear": 0.95, "shield": 1.12}
 ## A javelin still hits harder than an arrow there, so its thrower takes longer between two.
 const REST := {"javelin": 3.0, "archer": 1.0}
+const RUSH := 250.0 ## from how far away someone sprints straight into an attack
+const DASH := 1.75 ## a sprint against the usual pace
 const NEAR := 330.0 ## how far a Datu's call carries
 
 var size := 0 ## how many are on the left; the rest are on the right
@@ -45,6 +47,9 @@ var look_again: Array = [] ## keep an opponent through the current exchange
 var last_touch: Array = []
 var reeling: Array = [] ## until when someone pushed off by an archer finds their feet
 var errands: Array = [] ## the arrow or javelin someone is on the way to
+var later: Array = [] ## the next beats of a clash, after the one in acts
+var over_until: Array = [] ## knocked over: nobody strikes someone who lies there
+var rush_ready: Array = [] ## when each can sprint at somebody again
 var _hits: Array = []
 var left_first: bool
 
@@ -64,7 +69,7 @@ func _init(everyone: Array, left: int, seed_value: int) -> void:
 			["forced_until", 0.0], ["zone_until", 0.0], ["retreat_ready", 0.0], ["focused", false], ["opening_until", 0.0],
 			["counter_ready", 0.0], ["counter_opening", false], ["counter_until", 0.0], ["shove_ready", 0.0], ["push_immune", 0.0],
 			["threat_at", -INF], ["rally_until", 0.0], ["measured", null], ["facing", 1.0], ["interrupted", 0], ["pending", null],
-			["landed", 0], ["taken", 0], ["rest", 0.0], ["after", ""], ["breath", true],
+			["landed", 0], ["taken", 0], ["rest", 0.0], ["after", ""], ["breath", true], ["bested", false], ["countered_from", ""], ["later", null], ["over_until", 0.0], ["rush_ready", 0.0],
 			["keep_last", -1], ["foe", 0], ["pos", null], ["aims", -1], ["acts", null], ["struck", -INF], ["own", -INF],
 			["shoves", null], ["ready_at", INF], ["look_again", 0.0], ["last_touch", -INF], ["errands", null], ["reeling", -INF], ["speeds", Vector2.ZERO], ["leads", 480.0]]:
 		var list := []
@@ -239,7 +244,9 @@ func _decide(i: int) -> void:
 	elif not forced and _fetch(i):
 		return
 	var when: float = forced.at if forced else next_attack[i]
-	var lead: float = leads[i]
+	var runs := false
+	var quick: bool = combos[i] != null or forced != null or counter_opening[i]
+	var lead: float = 200.0 if quick else leads[i]
 	var draw := 0.0
 	var flight := 0.0
 	if shot:
@@ -249,8 +256,14 @@ func _decide(i: int) -> void:
 		draw = maxf(520, js_round((units[i].windup if used_skill[i] else 700) * units[i].draw * _tempo(i)))
 		flight = clampf(way.length() / 4 * 2.1, 170, 410)
 		lead = maxf(lead, draw) + flight
-	elif not forced and places[i].distance_to(_post(i, j)) > 85:
-		ready_at[i] = INF
+	elif not forced:
+		var way := places[i].distance_to(_post(i, j)) as float
+		if way > (150 if quick else RUSH if clock >= rush_ready[i] else 85):
+			ready_at[i] = INF
+			return
+		lead = maxf(lead, way * 1.25) # nobody runs faster than that
+		runs = way > 110
+	if j >= 0 and clock + lead < over_until[j]:
 		return
 	if when > clock + lead:
 		return
@@ -260,7 +273,7 @@ func _decide(i: int) -> void:
 	if ready_at[j] < ready_at[i] and acts[j] == null and not shot and clock - ready_at[j] < 1500:
 		return
 	var c := maxf(when, clock + lead)
-	var interval := 325.0 if combos[i] != null and not shot else BREATHER
+	var interval := 200.0 if combos[i] != null and not shot else BREATHER
 	c = maxf(c, maxf(struck[j] + interval, own[j] + 230))
 	c = maxf(c, struck[i] + (210.0 if not shot else 210 + flight))
 	if c > clock + lead + (700 if shot else 120): # a drawn bow waits for a clear moment
@@ -268,7 +281,11 @@ func _decide(i: int) -> void:
 	if forced:
 		followups.erase(forced)
 	ready_at[i] = INF
+	var before := strikes.size()
 	_turn(i, j, forced, c, [draw, flight] if shot else null)
+	if runs and strikes.size() > before:
+		strikes[before].rush = true
+		rush_ready[i] = clock + 2200
 
 
 ## One attack, decided now and landing at `c`. Follows BoutSim.simulate().
@@ -333,6 +350,9 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 	var countering: bool = skill == "" and counter_opening[a]
 	if countering:
 		counter_opening[a] = false
+	answers = countering
+	if step == 1:
+		bested[a] = false
 	var swing := _strike(a, b, skill, step)
 	if countering:
 		strikes[-1].counter = true
@@ -345,8 +365,11 @@ func _turn(a: int, b: int, follow, c: float, shot) -> void:
 		forced_until[b] = maxf(forced_until[b], stun)
 	if hp[b] <= 0:
 		return
-	if not follow and not skill and not countering and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
-		_consider_combo(a, b, step, swing.effect)
+	if not follow and not skill and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
+		if acts[b] == null and aims[b] == a and _riposte(a, b, swing):
+			look_again[b] = counter_until[b]
+		else:
+			_consider_combo(a, b, step, swing.effect)
 	if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and not shot:
 		_queue_counter(b, a)
 	elif swing.effect == "dodge" and (not shot or _trait(b, "skirmisher")) and acts[b] == null and _prepare_counter(b):
@@ -360,7 +383,7 @@ func _queue(action: Dictionary) -> void:
 
 
 func _can_meet(a: int, b: int) -> bool:
-	return acts[b] == null and aims[b] == a and places[b].distance_to(_post(b, a)) <= 85 and super(a, b)
+	return struck[b] < at - 200 and acts[b] == null and aims[b] == a and places[b].distance_to(_post(b, a)) <= 85 and super(a, b)
 
 
 ## How far someone can be pushed before the edge of the sand.
@@ -375,7 +398,8 @@ func _record(a: int, b: int, effect: String, text: String, detail := {}) -> void
 	if effect == "down":
 		return
 	if effect in ["hit", "block", "dodge"]:
-		_earn(a, b, effect, detail.get("damage", 0))
+		if detail.get("beat", 1) == 1:
+			_earn(a, b, effect, detail.get("damage", 0))
 	var e := {"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate(), "earned": [earned(a), earned(b)], "n": events.size()}.merged(detail)
 	events.append(e)
 	if effect in ["spared", "killed", "fatal"]:
@@ -392,10 +416,19 @@ func _record(a: int, b: int, effect: String, text: String, detail := {}) -> void
 	s.side = signf(places[b].x - places[a].x) if places[b].x != places[a].x else looks[a]
 	s.gap = _gap_to(a)
 	s.windup = 400.0
+	s.lead = at - clock
 	if stage.is_valid():
 		stage.call(s)
 	strikes.append(s)
-	acts[a] = s
+	if s.get("beat", 1) > 1:
+		later[a].append(s)
+	else:
+		acts[a] = s
+		later[a] = []
+	if s.has("beat"):
+		struck[a] = maxf(struck[a], at)
+	if s.has("topple"):
+		over_until[b] = at + DOWN - 150
 	own[a] = maxf(own[a], s.cue)
 	if effect in ["hit", "block", "dodge"]:
 		struck[b] = maxf(struck[b], at)
@@ -436,7 +469,8 @@ func _move(i: int) -> void:
 				spot.y += 30 * signf(places[i].y - spot.y)
 			else:
 				spot.y = places[i].y
-			places[i] = _inside(places[i].lerp(spot, clampf(STEP / maxf(STEP, s.t - 20 - clock + STEP), 0, 1)))
+			var way: Vector2 = (spot - places[i]) * clampf(STEP / maxf(STEP, s.t - 20 - clock + STEP), 0, 1)
+			places[i] = _inside(places[i] + way.limit_length(40)) # and never in a leap
 	elif s == null and hp[i] > 0 and clock > OPENING:
 		_walk_on(i, dt)
 	speeds[i] = (places[i] - was) / dt
@@ -448,13 +482,18 @@ func _move(i: int) -> void:
 		if not s.has("landed") and clock >= s.t:
 			s.landed = true
 			_lands(s)
-		if clock >= s.t + (260 if not s.has("projectile") else 120):
+		if later[i] and clock >= s.t:
+			acts[i] = later[i].pop_front()
+		elif clock >= s.t + (120 if s.has("projectile") else 0 if combos[i] != null else 260):
 			acts[i] = null
 			speeds[i] = Vector2.ZERO
 
 
 ## Where someone wants to be, and a step towards it.
 func _walk_on(i: int, dt: float) -> void:
+	if clock < over_until[i]:
+		speeds[i] = Vector2.ZERO
+		return
 	if struck[i] > clock - 120 and struck[i] < clock + 330: # braced
 		speeds[i] = Vector2.ZERO
 		return
@@ -480,9 +519,12 @@ func _walk_on(i: int, dt: float) -> void:
 		var way: Vector2 = places[j] - places[i]
 		var close := _threat(i)
 		if close >= 0 and clock >= retreat_ready[i]: # a few steps back to shoot from
-			retreat_ready[i] = clock + 4300
-			var back: Vector2 = _inside(places[i] - Vector2(signf(places[close].x - places[i].x) * 110, 0))
-			if absf(back.x - places[i].x) > 50:
+			retreat_ready[i] = clock + 3600
+			var off := -signf(places[close].x - places[i].x)
+			var back: Vector2 = _inside(places[i] + Vector2(off * 190, 0))
+			if absf(back.x - places[i].x) < 90: # cornered: out along the edge of the sand
+				back = _inside(places[i] + Vector2(off * 60, 150 if places[i].y < SAND.get_center().y else -150))
+			if back.distance_to(places[i]) > 50:
 				shoves[i] = {"by": back - places[i], "from": clock, "until": clock + 480}
 				next_attack[i] = maxf(next_attack[i], clock + 480)
 			return
@@ -497,7 +539,10 @@ func _walk_on(i: int, dt: float) -> void:
 			goal = places[i]
 	goal = _inside(goal)
 	var way_: Vector2 = goal - places[i]
-	var wish := way_.limit_length(1) * minf(_top(i), way_.length() * 7)
+	var top := _top(i)
+	if j >= 0 and not _shoots(i) and way_.length() > 150: # a long way is run flat out
+		top *= DASH
+	var wish := way_.limit_length(1) * minf(top, way_.length() * 7)
 	if way_.length() < 5:
 		wish = Vector2.ZERO
 	var v: Vector2 = (speeds[i] as Vector2).lerp(wish, 1 - exp(-dt * 9))
@@ -515,12 +560,14 @@ func _part() -> void:
 			if hp[i] <= 0 or hp[j] <= 0:
 				continue
 			var way: Vector2 = places[j] - places[i]
-			if absf(way.x) > 84 or absf(way.y) > 50:
+			if absf(way.x) > 96 or absf(way.y) > 62:
 				continue
-			var push := (1.0 if way.y > 0 or way.y == 0 and i % 2 else -1.0) * minf(2.2, (50 - absf(way.y)) * 0.15)
+			if (aims[i] == j or aims[j] == i) and absf(way.x) > 52: # these two are at it
+				continue
+			var push := (1.0 if way.y > 0 or way.y == 0 and i % 2 else -1.0) * minf(3.4, (62 - absf(way.y)) * 0.15)
 			for k in [i, j]:
-				if acts[k] == null and shoves[k] == null:
-					places[k] = _inside(places[k] + Vector2(0, push if k == j else -push))
+				if shoves[k] == null: # in the middle of a blow they give way more slowly
+					places[k] = _inside(places[k] + Vector2(0, push if k == j else -push) * (1.0 if acts[k] == null else 0.4))
 
 
 func _turn_to(i: int) -> void:
@@ -560,6 +607,22 @@ func _lands(s: Dictionary) -> void:
 			by = Vector2(s.side * 32, 40 if places[b].y < 700 else -40) * small
 		elif s.get("reaction", "") == "duck":
 			by *= 0.24
+		elif s.get("reaction", "") == "past": # slips by, and turns round behind
+			var far: float = minf(absf(places[s.actor].x - places[b].x) + 78, 250)
+			by = Vector2(-s.side * far, 24 if places[b].y < 640 else -24)
+			lasts = far * 1.2
+		else:
+			by *= 1.7
+			lasts = 150.0
+	elif s.has("beat"):
+		if s.beat < s.beats or s.winner >= 0:
+			return
+		by = Vector2(s.side * 105 * small, 0) # both spring apart
+		lasts = 240.0
+		shoves[s.actor] = {"by": -by, "from": clock, "until": clock + lasts}
+	elif s.has("finish"):
+		by = Vector2(s.side * (150 if s.has("topple") else 118) * small, 0)
+		lasts = 330.0 if s.has("topple") else 260.0
 	elif s.effect == "hit" and s.has("shove"):
 		by = Vector2(s.side * maxf(24, s.shove.length() * 4) * small, 0)
 		lasts = 230.0

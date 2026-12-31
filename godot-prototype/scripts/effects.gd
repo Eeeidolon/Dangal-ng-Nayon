@@ -24,8 +24,29 @@ func petal(at: Vector2) -> void:
 	petals.append({"p": at, "life": randf_range(3.0, 5.0), "beat": randf() * TAU, "c": [Color("f4a08a"), Color("ffd1b8"), Color("e8566a"), Color("fff3d6")].pick_random()})
 
 
+## Damage. Blows come fast, so each number goes to where the last ones are not.
+func damage(at: Vector2, text: String, color: Color, size: int) -> void:
+	for step in [0, 1, -1, 2, -2]:
+		var spot := at + Vector2(step * size * 0.95, 0)
+		if step == -2 or numbers.all(func(n): return absf(n.p.x - spot.x) > size * 0.8 or absf(n.p.y - spot.y) > size * 0.85):
+			number(spot, text, color, size)
+			break
+	numbers[-1].damage = true
+
+
 func number(at: Vector2, text: String, color: Color, size := 34) -> void:
 	numbers.append({"p": at, "life": 1.0, "text": text, "c": color, "s": size})
+
+
+## The one word over somebody's head: a new one takes the place of the last, and a number of
+## strikes counts up there.
+func word(who: int, at: Vector2, text: String, color: Color, size: int) -> void:
+	for n in numbers:
+		if n.get("who", -1) == who:
+			n.merge({"p": Vector2(at.x, minf(at.y, n.p.y + 20)) if n.life > 0.5 else at, "life": 1.0, "text": text, "c": color, "s": size}, true)
+			return
+	number(at, text, color, size)
+	numbers[-1].who = who
 
 
 func advance(delta: float) -> void:
@@ -41,7 +62,7 @@ func advance(delta: float) -> void:
 	petals = petals.filter(func(f): return f.life > 0)
 	for n in numbers:
 		n.p.y -= 60 * delta * n.life
-		n.life -= 1.15 * delta
+		n.life -= (1.15 if not n.has("damage") else 1.7) * delta
 	bits = bits.filter(func(b): return b.life > 0)
 	numbers = numbers.filter(func(n): return n.life > 0)
 	queue_redraw()

@@ -74,6 +74,9 @@ static func _span(damage: float) -> String:
 	return "%d" % low if low == high else "%d to %d" % [low, high]
 
 
+const TURN := 0.78 ## nobody waits out a long pause, see BoutSim.LULL
+
+
 ## What it comes to: [what, words for each side, number for each side, whether less is better].
 static func facts(pair: Array) -> Array:
 	var u := pair.map(BoutSim.stats)
@@ -88,7 +91,7 @@ static func facts(pair: Array) -> Array:
 		out[1][2].append(roundi(hit[0] * 10))
 		var wait: float = me.recovery + maxf(150, me.interval - me.recovery) * 0.975
 		if BoutSim.RANGED.has(pair[i].type) and not pair[i].get("isDatu", false): # draw, flight and rest
-			wait = 700 * me.draw + 420 + maxf(520, me.recovery * me.draw)
+			wait = 700 * me.draw + 520 + maxf(520, me.recovery * me.draw)
 		if pair[i].type == "heavy": # a Crushing Blow that misses takes long to recover from
 			wait += 380
 		for t in pair[i].skills:
@@ -96,14 +99,19 @@ static func facts(pair: Array) -> Array:
 		var dodged: float = maxf(0.03, foe.dodge - me.accuracy)
 		var wary := 0.0 # some know how to meet an arrow or a javelin
 		if BoutSim.RANGED.has(pair[i].type) and not pair[i].get("isDatu", false) and not pair[1 - i].get("isDatu", false):
-			wary = BoutSim.AGAINST_SHOTS.get(pair[1 - i].type, 0.0)
+			wary = BoutSim.AGAINST_SHOTS.get(pair[1 - i].type, 0.0) * 0.5 # half of what they do is by hand
 		var lands := roundi(100 * (1 - dodged - maxf(0.03, foe.guard) - wary))
 		if not BoutSim.RANGED.has(pair[i].type) or pair[i].get("isDatu", false): # combos fill the wait
-			var more: float = 0.0035 * lands + me.pressure + (0.12 if pair[i].type == "blade" and not pair[i].get("isDatu", false) else 0.0)
+			var more: float = 0.0066 * lands + 0.0036 * (100 - lands) - 0.1 + me.pressure + (0.09 if pair[i].type == "blade" and not pair[i].get("isDatu", false) else 0.0)
 			for t in pair[i].skills:
 				more += t[3].get("combo", 0.0)
-			more = clampf(more, 0.0, 0.9)
-			wait = (wait + 520 * more) / (1 + more)
+			var chain: Array = BoutSim.STRING[pair[i].type]
+			var blows := 1.0
+			var chance := 1.0
+			for step in range(1, int(chain[0])): # how long a string gets
+				chance *= clampf(more - (step - 1) * 0.07, 0.0, 1.0)
+				blows += chance
+			wait = (wait * TURN + (blows - 1) * (chain[1] + chain[2] / 2.0)) / blows
 		out[2][1].append("%.1f seconds" % (wait / 1000))
 		out[2][2].append(roundi(wait / 100))
 		out[3][1].append("%d%% of attacks" % lands)

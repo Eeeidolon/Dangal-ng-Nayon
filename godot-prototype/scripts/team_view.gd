@@ -54,6 +54,8 @@ func plan(sheets: Array, left: int, value: int) -> void:
 		elif s.effect in ["hit", "block", "dodge"]:
 			var tip: Vector2 = f.arm_points(Poses.sample(f.way, s.move, 0)).tip
 			s.contact = place(s.actor, s.t) + Vector2(s.side * tip.x, tip.y) * Fighter.ART
+			if s.has("cross"):
+				s.contact = place(s.actor, s.t) + s.cross * Vector2(s.side, 1)
 	for i in sim.falls:
 		if sim.falls[i].t >= last - 1 and sim.side(i) != main.result.winner:
 			loser = i
@@ -70,8 +72,14 @@ func _dress(s: Dictionary) -> void:
 	if s.reaction == "backflip": # no room for that in a crowd
 		s.reaction = "dodge"
 	s.windup = -Poses.start_of(f.way, s.move)
+	if s.reaction == "dodge" and main.fighters[s.target].type in main.PASSES and roll % 5 < 2 and not s.has("projectile"):
+		s.reaction = "past"
 	if s.effect in ["hit", "block", "dodge"] and not s.has("projectile"):
-		s.gap = _gap(s.actor, s.move) + (0.0 if s.effect == "hit" else 8 * Fighter.ART)
+		main._hurry(s, s.windup, s.lead + 30 if s.get("beat", 1) == 1 else BoutSim.BEAT)
+		if s.has("beat"):
+			return
+	if s.effect in ["hit", "block", "dodge"] and not s.has("projectile"):
+		s.gap = maxf(main._elbow_room(s.actor, s.target), _gap(s.actor, s.move) + (0.0 if s.effect == "hit" else 8 * Fighter.ART))
 
 
 ## How far away an opponent stands for the drawn weapon to touch them.

@@ -19,6 +19,7 @@ const IVORY := Color("f7e7c6")
 var fighters: Array[Fighter] = []
 var units: Array = []
 var strikes: Array = [] ## presentation copies of the contact events
+var turned: Array = [] ## when each of the two turned round because one slipped past the other
 var tracks: Array = [[], []] ## [ms, position, is contact] stops for each fighter
 var result: Dictionary
 var ending := {}
@@ -44,6 +45,7 @@ var choosing := 0
 var shown_action := ["", ""]
 var blend_from := [{}, {}]
 var blend_age := [1.0, 1.0]
+var _since: Array = [] ## how far until the next smear
 var walked := [0.0, 0.0]
 var shake := 0.0
 var seed_value := 1
@@ -64,6 +66,10 @@ var rain_sound := RainSound.new()
 var crowd := CrowdSound.new()
 var music := Music.new()
 var loudness := SoundBoard.new()
+var smear := Smear.new()
+var _zoom := 0.84
+var punch := 0.0 ## the camera leaning in on a blow
+var said: Array = [] ## when "Block" or "Dodge" was last written over each
 var tune_due := false ## the end of this fight has not been heard yet; a replay has no tune of its own
 var harvest_night := false
 var _petals := 0.0
@@ -107,6 +113,7 @@ func _ready() -> void:
 	puddles.hits = Rect2(300, 450, 940, 440)
 	add_child(puddles)
 	add_child(spent)
+	add_child(smear)
 	many.main = self
 	add_child(many)
 	actors.y_sort_enabled = true
@@ -160,7 +167,7 @@ func _stand(ids: Array, left: int, again := false) -> void:
 		elif fighters[i].id != ids[i] or fighters[i].arms != arms:
 			fighters[i].setup(ids[i], side, arms)
 		fighters[i].facing = side
-	for one in [[hp, 0.0], [hp_shown, 0.0], [earned, 0.0], [earned_shown, 0.0], [shown_action, ""], [blend_from, {}], [blend_age, 1.0], [walked, 0.0], [ammo, 0], [_aloft, false]]:
+	for one in [[hp, 0.0], [hp_shown, 0.0], [earned, 0.0], [earned_shown, 0.0], [shown_action, ""], [blend_from, {}], [blend_age, 1.0], [walked, 0.0], [ammo, 0], [_aloft, false], [_since, INF]]:
 		one[0].resize(ids.size())
 		one[0].fill(one[1])
 
@@ -231,6 +238,10 @@ func _begin(again: bool) -> void:
 	next_strike = 0
 	ended = false
 	effects.clear()
+	smear.clear()
+	punch = 0.0
+	said.resize(fighters.size())
+	said.fill(-INF)
 	arena.clear()
 	crowd.clear()
 	plaque.hide()
@@ -252,7 +263,8 @@ func _begin(again: bool) -> void:
 		harvest_night = Season.autumn() == 1
 	arena.fill(Season.autumn() >= 0)
 	camera.position = Vector2(768, 440)
-	camera.zoom = Vector2.ONE * 0.84
+	_zoom = 0.84
+	camera.zoom = Vector2.ONE * _zoom
 	_show_buttons()
 
 
@@ -339,6 +351,15 @@ func _stand_ins() -> String:
 
 # --- Timing and footwork -----------------------------------------------------
 
+## What each class swings when two weapons cross, and who slips past an attack.
+const CROSSINGS := {
+	"blade": ["bladeCut", "backCut", "bladeSweep"], "shield": ["shieldCut", "turnCut"], "skirmisher": ["knifeCut", "twinCut", "knifeJab"],
+	"spear": ["spearSweep", "slam", "spearJab"], "heavy": ["chop", "hew"], "staff": ["spearSweep", "slam", "highJab"],
+}
+const PASSES := ["skirmisher", "brawler", "blade", "staff"]
+const SPRINT := 1.12 ## milliseconds for each arena pixel, running flat out
+
+
 func _name(i: int) -> String:
 	return NAMES[picked[i]] + (" II" if i == 1 and picked[0] == picked[1] else "")
 
@@ -381,6 +402,10 @@ func _reaction(s: Dictionary, defender: String, roll: int) -> String:
 			return "duck" if roll % 3 else "dodge"
 		return "slip" if roll % 2 else "dodge"
 	if s.effect == "hit":
+		if s.has("topple"):
+			return "topple"
+		if s.has("finish"):
+			return "stagger"
 		if low:
 			return "buckle"
 		if s.skill or s.has("shove") or s.get("pushback", 0) >= 12 or s.get("damage", 0) >= 7:
@@ -422,9 +447,13 @@ func _schedule() -> void:
 			used[e.actor] = s.move
 			s.reaction = _reaction(s, fighters[1 - e.actor].type, roll >> 5)
 			var windup := -Poses.start_of(fighters[e.actor].way, s.move)
-			s.windup = windup
 			s.flight = clampf(e.projectile.flight, 170, 410) if e.has("projectile") else 0.0
 			var t: float = e.at + shift
+			if s.has("projectile") or e.effect in ["rally", "pickup"]:
+				s.windup = windup
+			else:
+				_hurry(s, windup, t - last)
+				windup = s.windup
 			# Whoever was just hit must be seen reeling before striking back.
 			var reeling: bool = strikes.size() > 0 and strikes[-1].effect == "hit" and strikes[-1].actor != e.actor
 			var earliest: float = last + (windup + 70 if reeling else windup * 0.85) + s.flight
@@ -441,15 +470,20 @@ func _schedule() -> void:
 		elif e.effect in ["spared", "killed", "fatal"]:
 			ending = {"t": last, "winner": e.actor, "loser": e.target, "how": e.effect}
 
-	for k in strikes.size() - 1: # a backflip needs time to land
-		if strikes[k].reaction == "backflip" and strikes[k + 1].t - strikes[k].t < 850:
-			strikes[k].reaction = "dodge"
+	var ranged: bool = fighters[0].type in RANGED or fighters[1].type in RANGED
+	for k in strikes.size() - 1:
+		var s: Dictionary = strikes[k]
+		var then: Dictionary = strikes[k + 1]
+		if s.effect == "dodge" and not ranged and then.actor == s.target and then.t - s.t < 600 and fighters[s.target].type in PASSES and absi(hash([seed_value, k, "past"])) % 100 < 50:
+			s.reaction = "past" # slips by and strikes from behind
+		elif s.reaction == "backflip" and then.t - s.t < 850: # it needs time to land
+			s.reaction = "dodge"
 
 	var wander := float(seed_value % 628) / 100.0
 	var centre := Vector2(768, 560)
 	tracks[0].append([0.0, centre + Vector2(-330, -10), true])
 	tracks[1].append([0.0, centre + Vector2(330, 10), true])
-	var ranged: bool = fighters[0].type in RANGED or fighters[1].type in RANGED
+	turned = []
 	var extra := 0.0 ## time added so that nobody has to run faster than they can
 	var lying := {} ## strikes whose arrow or javelin is still on the ground
 	for k in strikes.size():
@@ -464,6 +498,9 @@ func _schedule() -> void:
 		if s.effect == "pickup":
 			extra += _plan_pickup(s, lying)
 			continue
+		if not ranged:
+			extra += _approach(k)
+			continue
 		var a: int = s.actor
 		var b := 1 - a
 		var side := 1.0 if a == 0 else -1.0
@@ -474,28 +511,18 @@ func _schedule() -> void:
 		var shot: bool = s.has("projectile")
 		if shot:
 			gap = clampf(Vector2(s.positions[0].x - s.positions[1].x, s.positions[0].y - s.positions[1].y).length() * UNIT, 240, 540)
-		var middle: float = (s.positions[0].x + s.positions[1].x) / 2 * UNIT
-		middle = clampf(middle, 330 + gap / 2, 1206 - gap / 2)
-		if ranged:
-			middle = _middle(s.positions, gap)
-		var y := 575 + 62 * sin(k * 0.55 + wander) if ranged else 575.0
+		var middle := _middle(s.positions, gap)
+		var y := 575 + 62 * sin(k * 0.55 + wander)
 		var at_a := Vector2(middle - side * gap / 2, y + 2)
 		var at_b := Vector2(middle + side * gap / 2, y)
 		s.contact = Vector2(at_a.x + side * tip.x * Fighter.ART, y + tip.y * Fighter.ART)
 		if shot:
 			s.contact = at_b + Vector2(-side * (22 if s.effect == "block" else 4), -58) * Fighter.ART
-		if ranged:
-			var late := maxf(_arrival(a, at_a) - (s.cue - (s.windup * 0.8 if shot else 15.0)), _arrival(b, at_b) - s.t)
-			if late > 0:
-				extra += late
-				s.t += late
-				s.cue += late
-		else: # right after a dodge there may be a gap to close: never faster than a sprint
-			var late := maxf(_sprint(a, at_a) + 15 - s.t, _sprint(b, at_b) - s.t)
-			if late > 0:
-				extra += late
-				s.t += late
-				s.cue += late
+		var late := maxf(_arrival(a, at_a) - (s.cue - (s.windup * 0.8 if shot else 15.0)), _arrival(b, at_b) - s.t)
+		if late > 0:
+			extra += late
+			s.t += late
+			s.cue += late
 		var t: float = s.t
 		if shot:
 			s.side = side
@@ -535,9 +562,8 @@ func _schedule() -> void:
 			_stop(b, t, at_b, true)
 			at_b.x += side * 12 * Fighter.SIZE
 			_stop(b, t + 110, at_b)
-		var settle := 240 if ranged else (110 if s.step > 1 else 170)
-		_stop(a, t + settle, at_a)
-		if ranged and k + 1 < strikes.size():
+		_stop(a, t + 240, at_a)
+		if k + 1 < strikes.size():
 			var pause: float = strikes[k + 1].t - strikes[k + 1].windup * 0.45 - t
 			if pause > 750: # step out of reach, then come back in
 				var out := minf(46, pause * 0.035)
@@ -644,13 +670,149 @@ func _stop(i: int, ms: float, where: Vector2, contact := false) -> void:
 	track.append([ms, where, contact])
 
 
-## The earliest moment a fighter can be there, running flat out from the last blow.
-func _sprint(i: int, where: Vector2) -> float:
-	for k in range(tracks[i].size() - 1, -1, -1):
-		var stop: Array = tracks[i][k]
-		if stop[2]:
-			return stop[0] + stop[1].distance_to(where) * 2.2
-	return -INF
+## A blow that belongs to a string, a counter or a clash is struck as fast as the rules want it:
+## the drawn move plays quicker, down to 170 ms from guard to contact.
+func _hurry(s: Dictionary, windup: float, since: float) -> void:
+	var fast: bool = s.get("step", 1) > 1 or s.get("counter", false) or s.has("beat") or s.has("bested") or s.get("skill", "") in ["skirmisher", "brawler", "staff"] and since < 700
+	s.windup = clampf(since - 30, 170, windup / 1.2) if fast else windup / 1.12
+	s.rate = windup / s.windup
+	if not s.get("clash", false):
+		return
+	# Both swing, and the weapons meet between them.
+	var both := [s.actor, s.target]
+	var tips := []
+	for i in 2:
+		var type := fighters[both[i]].type
+		var swings: Array = CROSSINGS[type]
+		var move: String = swings[(absi(hash([seed_value, s.at, i])) >> 4) % swings.size()]
+		tips.append(fighters[both[i]].arm_points(Poses.sample(fighters[both[i]].way, move, 0)).tip)
+		if i == 0:
+			s.move = move
+			s.rate = -Poses.start_of(fighters[both[i]].way, move) / s.windup
+		else:
+			s.meet = move
+			s.meet_rate = -Poses.start_of(fighters[both[i]].way, move) / s.windup
+			s.reaction = move
+	s.gap = maxf(0.66 * (tips[0].x + tips[1].x), maxf(tips[0].x, tips[1].x) + 6) * Fighter.ART
+	s.cross = Vector2(s.gap * tips[0].x / (tips[0].x + tips[1].x), minf(tips[0].y, tips[1].y) * Fighter.ART)
+
+
+## Where two with weapons in hand stand for one blow. Whoever attacks closes the distance,
+## in a sprint when there is some, and the other holds the place. Between two exchanges both
+## step out of reach. Gives back the time it adds.
+func _approach(k: int) -> float:
+	var s: Dictionary = strikes[k]
+	var a: int = s.actor
+	var b := 1 - a
+	var actor := fighters[a]
+	var side := _way(a, INF)
+	var tip: Vector2 = actor.arm_points(Poses.sample(actor.way, s.move, 0)).tip
+	var gap: float = s.gap if s.has("gap") else maxf(_elbow_room(a, b), (tip.x + (7.0 if s.effect == "hit" else 15.0)) * Fighter.ART)
+	var from_a: Vector2 = tracks[a][-1][1]
+	var from_b: Vector2 = tracks[b][-1][1]
+	var apart := (from_b.x - from_a.x) * side
+	var at_b := from_b
+	if apart < gap: # too near for this weapon: both give a little
+		at_b.x += side * (gap - apart) * 0.5
+	elif k == 0 or s.get("beat", 0) == 1: # both come forward
+		at_b.x -= side * (apart - gap) * 0.45
+	at_b.x = clampf(at_b.x, 262, 1274)
+	var at_a := Vector2(at_b.x - side * gap, at_b.y + 2)
+	if at_a.x < 250 or at_a.x > 1286: # the edge of the sand
+		var over := at_a.x - clampf(at_a.x, 250, 1286)
+		at_a.x -= over
+		at_b.x -= over
+	var late := maxf(0, maxf(tracks[a][-1][0] + from_a.distance_to(at_a) * SPRINT + 15, tracks[b][-1][0] + from_b.distance_to(at_b) * SPRINT) - s.t)
+	s.t += late
+	s.cue += late
+	var t: float = s.t
+	s.side = side
+	s.contact = at_a + Vector2(side * tip.x, tip.y) * Fighter.ART
+	if s.has("cross"):
+		s.contact = at_a + s.cross * Vector2(side, 1)
+	var run := from_a.distance_to(at_a)
+	s.rush = run > 130
+	_go(a, t - 15, at_a, maxf(run * SPRINT, minf(s.windup * 0.8, 260)))
+	_go(b, t, at_b, maxf(from_b.distance_to(at_b) * SPRINT, 200))
+	# What the blow does to where they stand.
+	var small := Fighter.SIZE
+	var back := 16.0
+	var lasts := 130.0
+	if s.effect == "dodge":
+		back = {"hop": 0.0, "slip": 32.0, "duck": 12.0, "backflip": 150.0}.get(s.reaction, 92.0)
+		lasts = 220.0 if s.reaction == "backflip" else 150.0
+		if s.reaction == "slip":
+			at_b.y += (40 if at_b.y < 590 else -40) * small
+		elif s.reaction == "past":
+			at_b = at_a - Vector2(side * gap * 0.92, -14 if at_b.y < 590 else 14)
+			_go(b, t - 40 + at_b.distance_to(tracks[b][-1][1]) * SPRINT * 1.05 + 40, at_b, INF)
+			turned.append([[t + 150, t + 215][0 if a == 1 else 1], [t + 150, t + 215][0 if a == 0 else 1]])
+			return late
+	elif s.has("topple"):
+		back = 150.0
+		lasts = 330.0
+	elif s.has("finish"):
+		back = 118.0
+		lasts = 260.0
+	elif s.has("shove") and s.effect == "hit":
+		back = maxf(24, s.shove.length() * UNIT)
+		lasts = 230.0
+	elif s.has("beat"):
+		back = 0.0
+		if s.beat == s.beats:
+			if s.winner < 0: # both spring apart
+				_go(a, t + 240, at_a - Vector2(side * 120 * small, 0), 240)
+			back = 120.0 if s.winner < 0 else 26.0 if s.winner == a else -26.0
+			lasts = 240.0 if s.winner < 0 else 110.0
+	elif s.effect == "hit":
+		back = float(s.pushback) * UNIT if s.has("pushback") else 24.0
+		lasts = 280.0 if s.has("pushback") else 130.0
+	at_b.x = clampf(at_b.x + side * back * small, 215, 1321)
+	if back:
+		_go(b, t + maxf(lasts, at_b.distance_to(tracks[b][-1][1]) * SPRINT), at_b, INF)
+	if k + 1 == strikes.size():
+		if ending and ending.loser >= 0: # draw the weapon clear of the beaten fighter
+			_go(a, t + 470, at_a - Vector2(side * 110 * small, 0), 330)
+		return late
+	# A breath between two exchanges: out of reach, a little up or down, and then in again.
+	var then: Dictionary = strikes[k + 1]
+	var pause: float = then.t + late - then.windup - t
+	if then.get("step", 1) > 1 or then.has("bested") or then.get("counter", false) or pause < 380 or then.effect == "rally":
+		return late
+	var roll := absi(hash([seed_value, k, "breath"]))
+	var room := clampf((pause - 200) * 0.34, 50, 230)
+	var drift := (roll % 61 - 30.0) * minf(1, pause / 900)
+	for i in [a, b]:
+		var way := _way(i, INF)
+		var here: Vector2 = tracks[i][-1][1]
+		var there := here - Vector2(way * room * (0.62 if i == a else 0.38), 0)
+		there = Vector2(clampf(there.x, 235, 1301), clampf(here.y + drift, 545, 625))
+		var starts := maxf(tracks[i][-1][0], t + (90 if i == a else 170))
+		_go(i, starts + maxf(here.distance_to(there) * 2.6, 180), there, INF)
+	return late
+
+
+## However short the weapon, nobody stands in somebody else.
+func _elbow_room(a: int, b: int) -> float:
+	return 58.0 + 12.0 * (int(fighters[a].type == "heavy") + int(fighters[b].type == "heavy"))
+
+
+## Walk or run somewhere, to be there at `ms` after at most `within` on the way.
+func _go(i: int, ms: float, where: Vector2, within: float) -> void:
+	var last: Array = tracks[i][-1]
+	ms = maxf(ms, last[0] + 1)
+	if ms - within > last[0]:
+		tracks[i].append([ms - within, last[1], true])
+	tracks[i].append([ms, where, true])
+
+
+## Which way a fighter looks: they start face to face and may have changed sides since.
+func _way(i: int, ms: float) -> float:
+	var way := 1.0 if i == 0 else -1.0
+	for one in turned:
+		if one[i] <= ms:
+			way = -way
+	return way
 
 
 func _place(i: int, ms: float) -> Vector2:
@@ -711,12 +873,16 @@ func step(delta: float) -> void:
 		if s.flight > 0 and s.cue <= time and s.cue > time - delta * 1000.0:
 			sound.play("dodge")
 	for i in fighters.size():
-		if teams:
-			fighters[i].facing = many.look(i, time)
+		fighters[i].facing = many.look(i, time) if teams else _way(i, time)
 		_arm(i)
 		_animate(i, delta)
+		_rush(i, delta)
+	smear.advance(delta)
 	spent.queue_redraw()
 	flying.queue_redraw()
+	for n in effects.numbers: # a word stays with whoever it is about
+		if n.get("who", 100) < fighters.size():
+			n.p.x = lerpf(n.p.x, fighters[n.who].position.x - 26 * fighters[n.who].facing * Fighter.SIZE, 1 - exp(-delta * 9))
 	effects.advance(delta)
 	_weather(real)
 	arena.advance(real, camera.position.x if teams else (fighters[0].position.x + fighters[1].position.x) / 2)
@@ -808,16 +974,17 @@ func _action(i: int) -> Array:
 		if s.actor != i and s.target != i:
 			continue
 		var move: String = s.move if s.actor == i else s.reaction
+		var rate: float = s.get("rate", 1.0) if s.actor == i else s.get("meet_rate", 1.0)
 		if move == "":
 			continue
 		var type := fighters[i].way
 		var cue: float = s.cue if s.actor == i else s.t
-		var from: float = cue + Poses.start_of(type, move)
+		var from: float = cue + Poses.start_of(type, move) / rate
 		if s.actor == i and time >= from and time <= cue + 50:
-			return [move, time - cue, "%d%s" % [k, move]] # an attack is always seen to land
-		if time >= from and time <= cue + Poses.end_of(type, move) and from >= newest:
+			return [move, (time - cue) * rate, "%d%s" % [k, move], rate] # an attack is always seen to land
+		if time >= from and time <= cue + Poses.end_of(type, move) / rate and from >= newest:
 			newest = from
-			best = [move, time - cue, "%d%s" % [k, move]]
+			best = [move, (time - cue) * rate, "%d%s" % [k, move], rate]
 	return best
 
 
@@ -879,7 +1046,7 @@ func _answer(i: int, action: Array, target: Dictionary) -> void:
 		return
 	var s: Dictionary = strikes[int(action[2])]
 	var ms: float = action[1]
-	if s.actor != i or ms < 0 or ms > 380 or s.flight > 0:
+	if s.actor != i and not s.has("meet") or ms < 0 or ms > 380 or s.flight > 0:
 		return
 	var amount := sin(PI * smoothstep(0, 380, ms))
 	if s.effect == "block":
@@ -908,20 +1075,20 @@ func _face(i: int, action: Array) -> String:
 		"victory":
 			var since: float = time - ending.t - (900 if ending.loser >= 0 else 100) - (0 if teams.is_empty() else i * 83 % 500)
 			return "cheer" if since > 150 and since < 1000 else rest
-		"hurt", "gut", "buckle", "stagger": return "hurt" if ms < 240 else rest
+		"hurt", "gut", "buckle", "stagger", "topple": return "hurt" if ms < 240 else rest
 		"fall": return "hurt" if ms < 640 else "ko"
 		"yield": return "hurt" if ms < 500 else ("ko" if fmod(beat, 2.6) < 1.1 else "blink")
 		"rally": return "shout" if ms > -60 and ms < 620 else rest
 		"block", "lowBlock", "parry", "hold": return "grit" if ms > -40 and ms < 180 else rest
 		"skill": return "shout" if ms > -90 and ms < 200 else rest
-		"", "salute", "dodge", "slip", "duck", "hop", "backflip": return rest
+		"", "salute", "dodge", "slip", "duck", "hop", "backflip", "past": return rest
 	return "grit" if ms > -60 and ms < 110 else rest
 
 
 func _trail(i: int, action: Array) -> void:
 	var f := fighters[i]
 	f.trail_alpha = 0.0
-	if not action[0] or action[2] in ["end", "salute"] or action[0] in ["rally", "pickup"] or strikes[int(action[2])].actor != i or strikes[int(action[2])].flight > 0:
+	if not action[0] or action[2] in ["end", "salute"] or action[0] in ["rally", "pickup"] or strikes[int(action[2])].actor != i and not strikes[int(action[2])].has("meet") or strikes[int(action[2])].flight > 0:
 		return
 	var ms: float = action[1]
 	if ms < -110 or ms > 170:
@@ -937,7 +1104,7 @@ func _trail(i: int, action: Array) -> void:
 		for flag in ["lead", "short", "kick", "butt"]:
 			swung[flag] = landing[flag]
 		var pts := f.arm_points(swung)
-		var root := _place(i, time - ms + at)
+		var root := _place(i, time - (ms - at) / action[3])
 		var inner: Vector2 = pts.tip - pts.dir * {"blade": 22, "shield": 17, "skirmisher": 14, "spear": 9, "heavy": 16, "brawler": 9, "staff": 12, "archer": 12, "javelin": 12}[f.type] * (-1.0 if landing.butt > 0.5 else 1.0)
 		var flip := Vector2(f.facing, 1) * Fighter.ART
 		f.trail.append([root + pts.tip * flip, root + inner * flip])
@@ -947,6 +1114,12 @@ func _trail(i: int, action: Array) -> void:
 func _call(at: Vector2, words: String, color: Color, size: int) -> void:
 	if words:
 		effects.number(at, words, color, size if teams.is_empty() else int(size * 0.72))
+
+
+## The word over a fighter's own head: only ever one at a time.
+func _say(i: int, words: String, color: Color, size: int) -> void:
+	if words:
+		effects.word(i, fighters[i].position + Vector2(-26 * fighters[i].facing, -385) * Fighter.SIZE, words, color, size if teams.is_empty() else int(size * 0.72))
 
 
 func _impact(s: Dictionary) -> void:
@@ -971,11 +1144,15 @@ func _impact(s: Dictionary) -> void:
 		arena.cheer(fighters[s.actor].position, 0.8, 1.2)
 		crowd.react("cheer")
 		return
-	var above := fighters[s.actor].position + Vector2(0, -335) * Fighter.SIZE
 	if s.get("counter", false):
-		_call(above, "Counter", Color("d8e8b0"), 30)
-	elif s.get("step", 1) > 1 and s.effect == "hit" and s.blow > 0 and not s.skill:
-		_call(above, "Combo strike %d" % s.step, Color("ffcf5e"), 30)
+		_say(s.actor, "Counter", Color("d8e8b0"), 30)
+	elif s.get("step", 1) > 2 and s.effect == "hit" and s.blow > 0 and not s.skill: # one tally that counts up
+		_say(s.actor, "%d strikes" % s.step, Color("ffcf5e"), 28 + 2 * int(s.step))
+	if s.has("finish"):
+		_kick(fighters[b].position, 14, 0.36, 230)
+	if s.has("beat"):
+		_cross(s, calm)
+		return
 	if s.effect == "hit" and s.has("shove"):
 		freeze = 0.05 * calm
 		shake = 5.0 * calm
@@ -987,7 +1164,9 @@ func _impact(s: Dictionary) -> void:
 		var final: bool = s.hp[b] <= 0
 		var strong: bool = final or s.blow >= 7 or s.skill != ""
 		fighters[b].flash = 1.0
-		freeze = (0.13 if final else (0.085 if strong else 0.055)) * calm
+		var linked: bool = s.get("step", 1) > 1 and not s.has("finish")
+		freeze = (0.13 if final else 0.1 if s.has("finish") else 0.085 if strong else 0.035 if linked else 0.05) * calm
+		punch = maxf(punch, (0.07 if final or s.has("finish") else 0.045 if strong else 0.018) * calm)
 		shake = (9.0 if strong else 4.0) * calm
 		if final and teams:
 			_count()
@@ -995,29 +1174,77 @@ func _impact(s: Dictionary) -> void:
 		effects.burst(s.contact, 5, Color("a8332a"), 330 * Fighter.SIZE, heading, 0.7)
 		var called: Array = s.get("boosts", [])
 		for k in called.size():
-			_call(fighters[s.actor].position + Vector2(0, -335 - 44 * k) * Fighter.SIZE, called[k], Color("ffcf5e"), 30)
+			_call(fighters[s.actor].position + Vector2(0, -422 - 44 * k) * Fighter.SIZE, called[k], Color("ffcf5e"), 30)
 		if s.has("saved"):
-			_call(fighters[b].position + Vector2(0, -345) * Fighter.SIZE, s.saved, Color("d8e8b0"), 34)
-		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, str(s.blow), Color("fff3d6") if not strong else Color("ffc247"), clampi(30 + int(s.blow) * 2, 34, 60))
+			_call(fighters[b].position + Vector2(0, -422) * Fighter.SIZE, s.saved, Color("d8e8b0"), 34)
+		var big := clampi(30 + int(s.blow) * 2, 34, 60)
+		effects.damage(fighters[b].position + Vector2(0, -292 if teams.is_empty() else -172 * fighters[b].tall / Fighter.SIZE - 14) * Fighter.SIZE, str(s.blow), Color("fff3d6") if not strong else Color("ffc247"), big if teams.is_empty() else int(big * 0.72))
 		sound.play("finish" if final else ("heavy" if strong else "hit"))
 		arena.cheer(s.contact, 1.0 if final else (0.75 if strong else 0.34), 9.0 if final else (1.1 if strong else 0.6))
 		crowd.react("roar" if final else ("cheer" if strong else "clap"))
 	elif s.effect == "block":
-		var clash: bool = s.get("clash", false)
-		freeze = (0.07 if clash else 0.04) * calm
-		shake = (4.0 if clash else 2.5) * calm
-		effects.burst(s.contact, 20 if clash else 13, Color("fff3c4"), 520, heading + PI, 1.3)
-		var label: String = BoutSim.SKILL_NAMES[s.defense] if s.has("defense") else ("Clash" if clash else "Block" if teams.is_empty() else "")
-		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, label, Color("ffcf5e") if s.has("defense") or clash else Color("cfe3ea"), 30)
+		freeze = 0.04 * calm
+		shake = 2.5 * calm
+		effects.burst(s.contact, 13, Color("fff3c4"), 520, heading + PI, 1.3)
+		var label: String = BoutSim.SKILL_NAMES[s.defense] if s.has("defense") else "Block" if teams.is_empty() and _fresh(b) else ""
+		_say(b, label, Color("ffcf5e") if s.has("defense") else Color("cfe3ea"), 30)
 		sound.play("block")
 	else:
-		_call(fighters[b].position + Vector2(0, -292) * Fighter.SIZE, "Dodge" if teams.is_empty() else "", Color("d8e8b0"), 28)
+		_say(b, "Dodge" if teams.is_empty() and _fresh(b) else "", Color("d8e8b0"), 28)
 		sound.play("dodge")
 		crowd.react("ooh")
 	if s.skill and s.skill != "staff": # Turning Guard was named when it caught the blow
-		_call(fighters[s.actor].position + Vector2(0, -335) * Fighter.SIZE, BoutSim.SKILL_NAMES[s.skill], Color("ffcf5e"), 34)
+		_say(s.actor, BoutSim.SKILL_NAMES[s.skill], Color("ffcf5e"), 34)
 	for i in [s.actor, b]:
 		_kick(fighters[i].position + Vector2(-20 * fighters[i].facing, 0) * Fighter.SIZE, 3, 0.2, 60)
+
+
+## One beat of two weapons against each other. The last one flings both back or opens a guard.
+func _cross(s: Dictionary, calm: float) -> void:
+	var last: bool = s.beat == s.beats
+	freeze = (0.11 if last else 0.045) * calm
+	shake = (7.0 if last else 3.5) * calm
+	punch = maxf(punch, (0.085 if last else 0.04) * calm)
+	for way in [0.0, PI]:
+		effects.burst(s.contact, 14 if last else 8, Color("fff3c4"), 760 if last else 560, way - 0.25 * cos(way), 0.75)
+	effects.burst(s.contact, 6, Color("ffb84a"), 420, -PI / 2, 1.1)
+	if s.beat == 1:
+		effects.word(100 + s.actor, s.contact + Vector2(0, -215) * Fighter.SIZE, "Clash", Color("ffcf5e"), 36 if teams.is_empty() else 26)
+	elif last and s.winner >= 0:
+		effects.word(100 + s.actor, s.contact + Vector2(0, -215) * Fighter.SIZE, "%s breaks through" % NAMES[fighters[s.winner].id], Color("ffcf5e"), 30 if teams.is_empty() else 22)
+	sound.play("heavy" if last else "block")
+	if last:
+		arena.cheer(s.contact, 0.6, 0.9)
+		crowd.react("ooh" if s.winner < 0 else "cheer")
+	for i in [s.actor, s.target]:
+		_kick(fighters[i].position - Vector2(20 * fighters[i].facing, 0) * Fighter.SIZE, 4, 0.24, 90)
+
+
+## Not the same word over somebody's head again while the last one is still there.
+func _fresh(i: int) -> bool:
+	var due: bool = time - said[i] > 650
+	if due:
+		said[i] = time
+	return due
+
+
+## Whoever runs flat out or springs aside leaves a smear and a cloud of dust behind.
+func _rush(i: int, delta: float) -> void:
+	var f := fighters[i]
+	var fast: bool = delta > 0 and f.velocity.length() > (430.0 if teams.is_empty() else 470.0) and not falls.has(i)
+	if not fast:
+		if _since[i] < INF and f.velocity.length() > 60: # feet dig in
+			_kick(f.position + Vector2(signf(f.velocity.x) * 22, 0), 5, 0.3, 130)
+		_since[i] = INF
+		return
+	if _since[i] == INF:
+		_kick(f.position - Vector2(signf(f.velocity.x) * 14, 0), 12, 0.34, 170)
+		_since[i] = 0.0
+	_since[i] -= f.velocity.length() * delta
+	if _since[i] <= 0:
+		_since[i] = Smear.EVERY if teams.is_empty() else Smear.EVERY * 1.8
+		smear.leave(f)
+		_kick(f.position, 2, 0.24, 90)
 
 
 ## Feet raise dust, or in the rain splash mud and water.
@@ -1059,10 +1286,16 @@ func _camera(delta: float) -> void:
 			b = b.max(p)
 	var spread := absf(a.x - b.x)
 	var zoom := clampf(760.0 / maxf(spread + 480, 1), 0.86, 1.0)
+	if teams.is_empty(): # close to a close exchange, back when they part
+		zoom = clampf(860.0 / maxf(spread + 480, 1), 0.86, 1.22)
+	else:
+		zoom = clampf(minf(860.0 / maxf(spread + 480, 1), 640.0 / (absf(a.y - b.y) + 430)), 0.86, 1.14)
 	if ended:
 		zoom = 0.92
-	var w := 1.0 - exp(-delta * 2.6)
-	camera.zoom = camera.zoom.lerp(Vector2.ONE * zoom, w)
+	var w := 1.0 - exp(-delta * (3.4 if teams.is_empty() else 2.6)) # they move faster in a duel
+	punch *= exp(-delta * 9.0)
+	_zoom = lerpf(_zoom, zoom, w)
+	camera.zoom = Vector2.ONE * _zoom * (1 + punch)
 	camera.position = camera.position.lerp((a + b) / 2 + Vector2(0, -150 if teams.is_empty() else -80), w)
 	shake = maxf(0, shake - delta * 40)
 	var half := Vector2(640, 360) / camera.zoom # never past the edge of the arena

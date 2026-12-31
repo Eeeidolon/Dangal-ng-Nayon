@@ -34,7 +34,7 @@ const PROFILES := {
 	"datu": [5, 5, 5, 5, 5, 5],
 }
 ## Damage of the class's weapon in average hands (5 Lakas).
-const WEIGHT := {"shield": 12.6, "skirmisher": 7.7, "spear": 13.89, "blade": 16.55, "heavy": 18.88, "brawler": 8.52, "staff": 9.68, "archer": 8.54, "javelin": 8.48, "datu": 15.4}
+const WEIGHT := {"shield": 12.9, "skirmisher": 7.6, "spear": 16.3, "blade": 15.7, "heavy": 19.8, "brawler": 8.2, "staff": 9.6, "archer": 8.54, "javelin": 8.48, "datu": 15.4}
 ## What a point is worth: two more of any attribute win about 60 of 100 fights that would
 ## otherwise be even, whoever has them. Lakas and Tatag multiply, so a point is worth as much
 ## to the weak as to the strong.
@@ -99,8 +99,23 @@ const LINKS := {
 	"blade": [["bladeThrust", "bladeSweep"], ["bladeSweep", "bladeCut"]],
 	"spear": [["spearJab", "spearSweep"], ["spearSweep", "spearJab"]],
 	"shield": [["shieldCut", "shieldBash"], ["shieldBash", "shieldCut"]],
-	"skirmisher": [["knifeJab"], ["knifeCut"]],
+	"skirmisher": [["knifeJab", "knifeCut"], ["knifeCut", "knifeJab"]],
 }
+## How each class strings its blows together: how many at most, and the time from one to the
+## next (the shortest, and what chance adds). Light weapons rattle, heavy ones roll.
+const STRING := {
+	"skirmisher": [5, 225, 50], "brawler": [5, 235, 55], "blade": [4, 285, 60], "staff": [4, 275, 60],
+	"shield": [3, 310, 60], "spear": [3, 320, 60], "heavy": [3, 400, 70], "javelin": [2, 330, 60],
+}
+const LIGHTER := 0.72 ## of every blow by hand: there are more of them than in the live game
+const LINK_FORCE := 0.235 ## of a blow within a string, against 0.43 for one on its own
+const LAST_FORCE := 0.36 ## and of the one that ends the longest string of the class
+const RIPOSTE := 0.3 ## how often a stopped blow is answered at once
+const MEET := 0.42 ## how often two who are both about to strike cross weapons
+const BEAT := 215.0 ## between two beats of a clash
+const LULL := 820.0 ## the longest wait between two exchanges
+const DOWN := 1050.0 ## from being knocked over to being back on guard
+const TOPPLES := ["heavy", "brawler", "blade", "staff", "shield"]
 const SKILL_NAMES := {"spear": "Keep at Bay", "blade": "Guard Break", "shield": "Hold the Line", "skirmisher": "Slip and Strike",
 	"heavy": "Crushing Blow", "brawler": "Inside Break", "staff": "Turning Guard", "archer": "Piercing Aim", "javelin": "Driving Cast",
 	"rally": "Rally Command", "measuredCounter": "Measured Counter", "breakingArc": "Breaking Arc"}
@@ -111,7 +126,7 @@ const LEADERSHIP := {"olive-rattan": "rally", "indigo-clay": "measuredCounter", 
 ## lost from dodging and from blocking when the opponent strikes from close by, "pace"
 ## the time to draw, "ammo" how many are carried. A javelin hits harder than an arrow.
 const RANGED := {
-	"archer": {"close": 0.70, "shot": 1.35, "caught": [0.06, 0.05], "pace": 0.55, "ammo": 6},
+	"archer": {"close": 0.70, "shot": 1.35, "caught": [0.05, 0.04], "pace": 0.55, "ammo": 6},
 	"javelin": {"close": 0.75, "shot": 2.15, "caught": [0.04, 0.04], "pace": 0.52, "ammo": 5},
 }
 const MOST := 0.7 ## of the full health is the most one shot can take
@@ -119,7 +134,7 @@ const MOST := 0.7 ## of the full health is the most one shot can take
 ## archer knows when to step aside. Added to blocking, for archers to dodging.
 const AGAINST_SHOTS := {"spear": 0.2, "blade": 0.08, "archer": 0.16, "brawler": 0.12, "skirmisher": 0.04, "heavy": 0.06}
 ## And who is easy to: slow and heavy, an arrow that gets past the guard strikes true.
-const ARROWS := {"shield": 1.3, "heavy": 1.3}
+const ARROWS := {"shield": 1.3, "heavy": 1.18}
 ## The class skill is earned: a bar fills with every hit given and taken and every attack
 ## turned away, measured by the health at stake, so that light and heavy weapons earn alike.
 ## When it is full the skill comes at the next good moment, and the bar begins anew.
@@ -152,6 +167,7 @@ var focused := [false, false] ## has picked its opponent yet
 var opening_until := [0.0, 0.0]
 var counter_ready := [0.0, 0.0]
 var counter_opening := [false, false]
+var countered_from := ["", ""] ## what opened the counter: a dodge or a block
 var counter_until := [0.0, 0.0]
 var shove_ready := [0.0, 0.0]
 var push_immune := [0.0, 0.0]
@@ -169,6 +185,9 @@ var talents := [[], []]
 var landed := [0, 0] ## hits so far
 var taken := [0, 0]
 var rest := [0.0, 0.0] ## what rounding left over, kept for the next hit: a tenth more counts for small hits too
+var bested := [false, false] ## won a clash: the next blow gets through
+var answers := false ## the blow being struck is a counter
+var clash_ready := 0.0 ## not one after another
 var after := ["", ""] ## what just happened to each: block, dodge or missed
 var bar := [0.0, 0.0] ## how far the skill is earned; a full bar shows as a skill not yet used
 var breath := [true, true] ## Last Breath not used yet
@@ -279,7 +298,11 @@ static func _numbers(f: Dictionary, base: Dictionary, stance: Dictionary, own: A
 func simulate() -> Dictionary:
 	var exchange := 0
 	var first := 0 if live else _seed % 2
-	while exchange < 95:
+	while exchange < (95 if live else 240):
+		if not live and followups.is_empty() and not ammo[0] and not ammo[1]: # nobody waits longer than this
+			var idle: float = minf(next_attack[0], next_attack[1]) - at - (DOWN + 40 if events and events[-1].has("topple") else LULL)
+			if idle > 0:
+				next_attack = [next_attack[0] - idle, next_attack[1] - idle]
 		var scheduled := first if next_attack[1] == next_attack[0] else int(next_attack[1] < next_attack[0])
 		var follow = null
 		if followups.size() and followups[0].at <= next_attack[scheduled]:
@@ -348,6 +371,7 @@ func simulate() -> Dictionary:
 		var countering: bool = skill == "" and counter_opening[a]
 		if countering:
 			counter_opening[a] = false
+		answers = countering
 		var swing := _strike(a, b, skill, step)
 		if skill == "heavy" and swing.effect != "hit":
 			next_attack[a] = maxf(next_attack[a], at + units[a].interval + 450)
@@ -363,13 +387,14 @@ func simulate() -> Dictionary:
 		if countering:
 			for i in range(events.size() - 1, -1, -1):
 				if events[i].actor == a and events[i].effect in ["hit", "block", "dodge"]:
-					events[i].text = fighters[a].name + " counters after the dodge. " + events[i].text
+					events[i].text = fighters[a].name + (" counters after the block. " if countered_from[a] == "block" else " counters after the dodge. ") + events[i].text
 					events[i].counter = true
 					break
 		if hp[b] <= 0:
 			return _result(a, swing.knockout)
-		if not follow and not skill and not countering and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
-			_consider_combo(a, b, step, swing.effect)
+		if not follow and not skill and (not countering or not live) and not swing.has("push") and not swing.has("defense") and not swing.get("stopped", false):
+			if not _riposte(a, b, swing):
+				_consider_combo(a, b, step, swing.effect)
 		if swing.effect == "dodge" and _ready_skill(b, "skirmisher") and (not live or _below_half(b)):
 			_queue_counter(b, a)
 		elif swing.effect == "dodge" and (not swing.get("shot", false) or _trait(b, "skirmisher")):
@@ -588,11 +613,20 @@ func _prepare_counter(a: int) -> bool:
 	var skirmisher := _trait(a, "skirmisher")
 	if (not skirmisher and (live or _ranged(a))) or at < counter_ready[a] or counter_opening[a] or (skirmisher and not focused[a]):
 		return false
-	counter_ready[a] = at + (3600 if skirmisher else 4800)
+	counter_ready[a] = at + ((3600 if skirmisher else 4800) if live else (1900 if skirmisher else 2600))
 	counter_opening[a] = true
+	countered_from[a] = "dodge"
 	counter_until[a] = at + (1800 if skirmisher else 1200)
 	combos[a] = null
-	next_attack[a] = maxf(forced_until[a], minf(next_attack[a], at + (540 if skirmisher else 620)))
+	next_attack[a] = maxf(forced_until[a], minf(next_attack[a], at + ((540 if skirmisher else 620) if live else (270 if skirmisher else 310))))
+	return true
+
+
+## A blow that was stopped can be answered at once, which also ends the attacker's string.
+func _riposte(a: int, b: int, swing: Dictionary) -> bool:
+	if live or swing.effect != "block" or datu[a] and datu[b] or rng() >= RIPOSTE or not _prepare_counter(b):
+		return false
+	countered_from[b] = "block"
 	return true
 
 
@@ -601,7 +635,7 @@ func _queue_counter(a: int, _b: int) -> void:
 	counter_ready[a] = at + 3600
 	counter_opening[a] = false
 	combos[a] = null
-	_queue({"at": at + 540, "actor": a, "skill": "skirmisher"})
+	_queue({"at": at + (540 if live else 280), "actor": a, "skill": "skirmisher"})
 	next_attack[a] = maxf(next_attack[a], at + 1390)
 
 
@@ -653,10 +687,44 @@ func _blade_break(i: int, step: int) -> bool:
 func _can_meet(a: int, b: int) -> bool:
 	return not live and not datu[a] and not datu[b] and not _ranged(a) and not _ranged(b) \
 		and not _trait(a, "brawler") and not _trait(b, "brawler") \
-		and next_attack[b] <= at + 180 and forced_until[b] <= at
+		and at >= clash_ready and next_attack[b] <= at + 420 and forced_until[b] <= at
+
+
+## Weapon on weapon, a few beats long. Either both spring apart, or one of them forces the
+## other's weapon aside and strikes while it is out of the way.
+func _lock(a: int, b: int, e: Dictionary) -> Dictionary:
+	combos[a] = null
+	combos[b] = null
+	var beats := 2 + int(rng() * 3)
+	var winner := -1
+	if rng() >= 0.3:
+		winner = a if rng() < 0.5 else b
+	for k in range(1, beats + 1):
+		var one := e.duplicate()
+		one.merge({"clash": true, "beat": k, "beats": beats})
+		if k == beats:
+			one.winner = winner
+		var said := "%s and %s cross weapons." % [fighters[a].name, fighters[b].name]
+		if k == beats:
+			said = "Both spring apart." if winner < 0 else "%s forces the weapon aside." % fighters[winner].name
+		_record(a, b, "block", said, one)
+		if k < beats:
+			at += BEAT
+	clash_ready = at + 3500
+	for i in [a, b]:
+		var wait := 750.0 + rng() * 450 if winner < 0 else (270.0 if i == winner else 950.0)
+		next_attack[i] = at + wait
+		forced_until[i] = at + minf(wait, 700)
+	if winner >= 0:
+		combos[winner] = 2
+		bested[winner] = true
+	return {"effect": "block", "stopped": true}
 
 
 func _consider_combo(a: int, b: int, step: int, outcome: String) -> void:
+	if not live:
+		_go_on(a, b, step, outcome)
+		return
 	if (_trait(a, "skirmisher") and step >= 2) or step >= 3 or outcome == "dodge":
 		return
 	if _trait(a, "archer") or (_trait(a, "javelin") and (step >= 2 or ammo[a] > 0)):
@@ -680,6 +748,26 @@ func _consider_combo(a: int, b: int, step: int, outcome: String) -> void:
 	next_attack[a] = at + (delay + js_round(rng() * 135) if live else delay - 35 + js_round(rng() * 85))
 
 
+## The next blow of a string. Whoever is being struck cannot strike in between: the way out is
+## to dodge or to stop a blow and answer it.
+func _go_on(a: int, b: int, step: int, outcome: String) -> void:
+	var type: String = fighters[a].type
+	if outcome == "dodge" or not STRING.has(type) or step >= STRING[type][0] or type == "javelin" and ammo[a] > 0 \
+			or hp[b] <= 0 or outcome == "block" and step > 1 and _trait(b, "shield"): # Steady Guard
+		return
+	var chance: float = 0.66 if outcome == "hit" else 0.36
+	chance += units[a].pressure - 0.1 + _sum(a, "self", "combo") - (step - 1) * 0.07
+	if _trait(a, "blade"):
+		chance += 0.08 if outcome == "hit" else 0.12
+	if _below_half(a):
+		chance -= 0.08
+	if rng() >= chance:
+		return
+	combos[a] = step + 1
+	next_attack[a] = at + STRING[type][1] + js_round(rng() * STRING[type][2])
+	next_attack[b] = maxf(next_attack[b], next_attack[a] + 230)
+
+
 func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 	var type: String = fighters[a].type
 	focused[a] = true
@@ -697,13 +785,13 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 	if _trait(a, "blade") and skill == "" and step > 1:
 		id = "bladeSweep" if step == 3 else "bladeThrust"
 	if not live and not datu[a] and skill == "" and step > 1 and LINKS.has(type):
-		var line: Array = LINKS[type]
-		id = line[(attack_turns[a] - step) % line.size()][step - 2]
+		var line: Array = LINKS[type][(attack_turns[a] - step) % LINKS[type].size()]
+		id = line[(step - 2) % line.size()]
 
 	var shot = null
 	if FINISHERS.has(type):
 		if step > 1:
-			id = FINISHERS[type][step - 2]
+			id = FINISHERS[type][step - 2] if live else {"heavy": FINISHERS.heavy, "staff": ["staffJab", "staffSwing", "staffSweep"], "brawler": ["body", "punch", "elbow", "kick"]}[type][step - 2]
 		elif skill:
 			id = {"heavy": "overhead", "staff": "staffSweep", "brawler": "punch"}[type]
 	elif _ranged(a):
@@ -770,7 +858,7 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 	var precise: bool = order != null and order.ready and at < order.until and not shove and skill != "skirmisher"
 	if precise:
 		measured[a] = null
-	if _ready_skill(b, "staff") and facing_gap * facing[b] <= 0 and within <= WEAPONS.staffSweep.max and not shot and not shove and skill == "":
+	if not bested[a] and _ready_skill(b, "staff") and facing_gap * facing[b] <= 0 and within <= WEAPONS.staffSweep.max and not shot and not shove and skill == "":
 		used_skill[b] = true
 		_blocked(a, b, step, e)
 		e.defense = "staff"
@@ -778,7 +866,7 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 		_queue({"at": at + 480, "actor": b, "skill": "staff"})
 		next_attack[b] = maxf(next_attack[b], at + 1150)
 		return {"effect": "block", "defense": "staff"}
-	if _ready_skill(b, "shield") and (not live or _below_half(b)):
+	if not bested[a] and _ready_skill(b, "shield") and (not live or _below_half(b)):
 		used_skill[b] = true
 		attacks_blocked[a] += 1
 		var stopped := _blocked(a, b, step, e)
@@ -786,19 +874,20 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 		_record(a, b, "block", prefix + bn + " uses Hold the Line and takes no damage.", e)
 		return {"effect": "block", "defense": "shield", "stopped": stopped}
 
-	if skill == "" and step == 1 and not shot and not shove and _can_meet(a, b) and rng() < 0.17:
-		combos[b] = null
-		next_attack[b] = at + 420
-		forced_until[b] = at + 320
-		e.clash = true
-		_record(a, b, "block", "%s and %s meet weapon to weapon." % [an, bn], e)
-		return {"effect": "block", "stopped": true}
+	if skill == "" and step == 1 and not shot and not shove and not answers and _can_meet(a, b) and rng() < MEET:
+		return _lock(a, b, e)
+	var forces: bool = bested[a]
+	bested[a] = false
+	bested[b] = false
+	if forces:
+		e.bested = true
+		prefix = an + " strikes past the turned weapon. "
 
 	var now := {"weapon": id, "step": step, "after": after[a]}
 	var sure := _sum(a, "atk", "sure", now) if not shove else 0.0
 	if not shove:
 		after[a] = ""
-	var roll := 1.0 if skill == "skirmisher" else rng()
+	var roll := 1.0 if skill == "skirmisher" or forces else rng()
 	var caught: Array = [0.0, 0.0] if live or shot or datu[b] else RANGED.get(fighters[b].type, {}).get("caught", [0.0, 0.0])
 	var wary: float = AGAINST_SHOTS.get(target_type, 0.0) if shot and not live else 0.0
 	var jab_vs_brawler: bool = target_type == "brawler" and id in ["spearCloseJab", "spearJab"]
@@ -825,7 +914,7 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 			forced_until[a] = maxf(forced_until[a], next_attack[a])
 		if _ready_skill(b, "brawler") and not shot and within <= 18:
 			used_skill[b] = true
-			_queue({"at": at + 390, "actor": b, "skill": "brawler"})
+			_queue({"at": at + (390 if live else 300), "actor": b, "skill": "brawler"})
 			next_attack[b] = maxf(next_attack[b], at + 1350)
 		if target_type == "skirmisher":
 			opening_until[b] = at + 1100
@@ -865,10 +954,17 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 			e.boosts = why
 	var thrust_vs_shield := id == "spearThrust" and target_type == "shield"
 	var force: float = {"skirmisher": 0.44, "breakingArc": 0.60}.get(skill, 0.54) if skill else ((0.43 if id == "overhead" else 0.32) * units[a].combo_force if step > 1 else 0.43)
+	var last: bool = not live and STRING.has(type) and step == STRING[type][0] and step > 2
+	if not live and skill == "" and step > 1 and not forces:
+		force = (LAST_FORCE if last else LINK_FORCE) * units[a].combo_force
+	elif forces and skill == "":
+		force = 0.43
 	var match_up := 1.57 if thrust_vs_shield else (1.33 if thrust_vs_blade else (1.12 if jab_vs_brawler else (1.16 if id == "staffJab" and target_type == "blade" else 1.0)))
 	if shot and not live and _trait(a, "archer"):
 		match_up *= ARROWS.get(target_type, 1.0)
 	var exact: float = units[a].attack * (0.8 + rng() * 0.4) * force * (0.82 if skill == "staff" else weapon.get("damage", 1.0)) * match_up * boost * _range_force(fighters[a].type, id) * (units[a].shot_force if shot else 1.0)
+	if not live and not shot:
+		exact *= LIGHTER
 	if not live and not blocked:
 		exact = maxf(0.5, exact * (1 - _sum(b, "def", "less", now)) + rest[a])
 	var damage := maxi(1, js_round(exact))
@@ -912,8 +1008,16 @@ func _strike(a: int, b: int, skill: String, step: int) -> Dictionary:
 				retreat_ready[a] = at
 		if skill == "brawler":
 			combos[a] = 2
-			next_attack[a] = at + 480
+			next_attack[a] = at + (480 if live else 280)
 	e.damage = damage
+	if last and not blocked and remaining > 0: # the end of a whole string throws them back, or over
+		e.finish = true
+		var over: bool = TOPPLES.has(type) and rng() < 0.55
+		if over:
+			e.topple = true
+		next_attack[a] = maxf(next_attack[a], at + (DOWN + 40 if over else 620.0))
+		forced_until[b] = maxf(forced_until[b], at + (DOWN if over else 480.0))
+		next_attack[b] = maxf(next_attack[b], forced_until[b])
 	_record(a, b, "block" if blocked else "hit", prefix + ("%s blocks and takes no damage." % bn if blocked else "%s hits %s for %d." % [an, bn, damage]), e)
 	if not blocked and combos[b] != null:
 		combos[b] = null
@@ -948,8 +1052,8 @@ static func _range_force(type: String, id: String) -> float:
 
 ## Damage of an average hit, for the fighter's page.
 static func average(type: String, id: String, attack: float) -> float:
-	var later: bool = id in ["overhead", "elbow", "kick", "staffSweep"]
-	return attack * WEAPONS[id].damage * (0.32 if later and id != "overhead" else 0.43) * _range_force(type, id)
+	var force: float = {"elbow": LINK_FORCE, "kick": LAST_FORCE, "staffSweep": LAST_FORCE}.get(id, 0.43)
+	return attack * WEAPONS[id].damage * force * _range_force(type, id) * (LIGHTER if WEAPONS[id].max < 100 else 1.0)
 
 
 ## Effects of a caught attack. True when a Shield Fighter ends the combo.
@@ -1020,7 +1124,8 @@ func _record(a: int, b: int, effect: String, text: String, detail := {}) -> void
 	if detail.has("saved"):
 		text += " %s stays up with %s." % [fighters[b].name, detail.saved]
 	if effect in ["hit", "block", "dodge"]:
-		_earn(a, b, effect, detail.get("damage", 0))
+		if detail.get("beat", 1) == 1:
+			_earn(a, b, effect, detail.get("damage", 0))
 	events.append({"at": at, "actor": a, "target": b, "effect": effect, "text": text, "hp": hp.duplicate(), "earned": [earned(a), earned(b)]}.merged(detail))
 
 
