@@ -1,5 +1,11 @@
 # Change history
 
+## 2027-01-01 — Fighting goes back to how it was before the Hachiri-inspired changes
+
+- At the player's wish, duels and team fights move, strike and hurt as they did on 2026-12-27: no sprints, long strings, slips past, knockdowns or clashes. Both entries of 2026-12-31 below are undone, with their class weights, pre-fight numbers, tests and the art brief for combat effects. The music and everything else stays.
+- The undone work can still be found in commits `b804f3e` and `c5ac955`.
+- Validation in Godot 4.8: everything in `godot-prototype/` is the same, file for file, as in commit `86f2a52`; browser rules parity, balance, team rules, playback, idle, matchup, quick battle and music checks without problems; web build played in Chromium.
+
 ## 2026-12-31 — Faster exchanges, real clashes and sprints, measured against Hachiri
 
 - Review of the previous combat change: the direction was right, but blows in a string still came 480 ms apart, a clash was a single parry without a winner, nobody ever ran, and both stood still in the middle of the arena. Words piled up over the fighters, and Heavy Fighters pushed with the haft from inside their opponent. All of this is changed.

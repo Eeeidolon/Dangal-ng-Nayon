@@ -63,9 +63,9 @@ const VARIANTS := {
 const LIKE := {"heavy": "spear", "staff": "spear", "javelin": "spear", "archer": "shield"}
 const LOW := ["legCut", "legSweep", "shinCut", "ankleCut", "spinSweep"]
 const HIGH := ["bladeCut", "backCut", "leapCut", "spinCut", "spearSweep", "slam", "highJab", "shieldCut", "shieldRise", "turnCut", "knifeCut", "twinCut", "pounce", "chop", "turnChop", "hew", "overhead", "leapOverhead", "whirl", "elbow", "spinElbow", "roundKick", "cross", "bowSwing", "overStab", "sideCut"]
-const HURT := ["hurt", "gut", "buckle", "stagger", "topple"]
+const HURT := ["hurt", "gut", "buckle", "stagger"]
 const BLOCKS := ["hold", "block", "lowBlock", "parry"]
-const DODGES := ["dodge", "slip", "duck", "hop", "backflip", "past"]
+const DODGES := ["dodge", "slip", "duck", "hop", "backflip"]
 
 const GUARD := {
 	"blade": {"two": 1.0, "hip": Vector2(0, -45), "lean": 5.0, "head": 0.0, "hand": Vector2(13, 13), "aim": -46.0, "off": Vector2(5, 22), "slide": 0.0, "grip": 0.0, "feet": Vector2(15, -13), "drop": 0.0, "rest": 14.0, "pin": 0.0, "flat": 0.0, "toe": 0.0, "air": 0.0, "spin": 0.0, "flip": 0.0, "twist": 0.0, "lead": 0.0, "aim2": -25.0, "tilt": 0.0, "butt": 0.0, "draw": 0.0, "arrow": 0.0, "kick": 0.0, "short": 0.0, "over": 0.0, "foot_far": Vector2(15, -7), "foot_near": Vector2(-13, -7)},
@@ -839,20 +839,6 @@ const REACTIONS := {
 		[170, {"two": 0.0, "hip": Vector2(-5, -62), "lean": 14.0, "head": -4.0, "hand": Vector2(14, 10), "aim": -40.0, "off": Vector2(12, 10), "air": 24.0, "flip": 0.8, "feet": Vector2(6, -6)}, "lin"],
 		[270, {"two": 0.0, "hip": Vector2(0, -34), "lean": 18.0, "head": -10.0, "flip": 1.0, "feet": Vector2(16, -16)}, "lin"],
 		[480, {"two": 0.0, "flip": 1.0}, "io"]],
-	# Low under the weapon and out behind whoever swung it.
-	"past": [[-190, {}, "io"],
-		[-30, {"hip": Vector2(5, -29), "lean": 40.0, "head": -26.0, "hand": Vector2(15, 14), "aim": -8.0, "off": Vector2(-6, 18), "feet": Vector2(24, -22)}, "out"],
-		[140, {"hip": Vector2(8, -28), "lean": 44.0, "head": -28.0, "hand": Vector2(14, 15), "aim": -4.0, "off": Vector2(-8, 16), "feet": Vector2(20, -24)}, "io"],
-		[250, {"hip": Vector2(1, -36), "lean": 18.0, "head": -10.0, "feet": Vector2(18, -18)}, "io"],
-		[400, {}, "io"]],
-	# Thrown off the feet: lands sitting, rolls forward over the knees and is up again.
-	"topple": [[0, {}, "io"],
-		[80, {"two": 0.0, "hip": Vector2(-10, -47), "lean": -34.0, "head": -20.0, "hand": Vector2(22, -10), "aim": -70.0, "off": Vector2(18, -10), "air": 9.0, "feet": Vector2(16, -8)}, "out"],
-		[210, {"two": 0.0, "hip": Vector2(-12, -34), "lean": -44.0, "head": -6.0, "hand": Vector2(22, -4), "aim": -58.0, "off": Vector2(17, -4), "air": 7.0, "feet": Vector2(24, 6)}, "lin"],
-		[320, {"two": 0.0, "hip": Vector2(-9, -10), "lean": -36.0, "head": 14.0, "hand": Vector2(22, 6), "aim": -36.0, "off": Vector2(-8, 21), "pin": 1.0, "flat": 0.3, "toe": -30.0, "foot_far": Vector2(24, -6), "foot_near": Vector2(27, -3)}, "in"],
-		[540, {"two": 0.0, "hip": Vector2(-9, -11), "lean": -16.0, "head": 12.0, "hand": Vector2(22, 9), "aim": -34.0, "off": Vector2(-8, 21), "pin": 1.0, "flat": 0.25, "toe": -24.0, "foot_far": Vector2(23, -6), "foot_near": Vector2(20, -3)}, "io"],
-		[740, {"two": 0.0, "hip": Vector2(-3, -24), "lean": 30.0, "head": -14.0, "hand": Vector2(18, 8), "aim": -30.0, "off": Vector2(4, 20), "feet": Vector2(17, -19)}, "io"],
-		[980, {}, "io"]],
 	"hurt": [[0, {}, "io"],
 		[55, {"hip": Vector2(-8, -42), "lean": -21.0, "head": -20.0, "off": Vector2(12, 12), "feet": Vector2(11, -20)}, "out"],
 		[160, {"hip": Vector2(-7, -40), "lean": -5.0, "head": 12.0, "feet": Vector2(11, -20)}, "io"],
@@ -993,8 +979,6 @@ static func sample(type: String, move: String, ms: float) -> Dictionary:
 		pose.off.y = lerpf(pose.off.y, maxf(pose.off.y, 13 - maxf(0, pose.hip.y + 38)), kept)
 		# It is the shield that guards: it goes out in front, with the sword held low.
 		pose.off.x = lerpf(pose.off.x, maxf(pose.off.x, 19), kept)
-		if move == "topple": # nor does it sink into the sand
-			pose.off.y = minf(pose.off.y, -pose.hip.y + 2)
 		pose.hand = (pose.hand as Vector2).lerp(Vector2(maxf(pose.hand.x, 20), maxf(pose.hand.y, 15)), kept)
 		pose.aim = lerpf(pose.aim, clampf(pose.aim, -34, 10), kept)
 	return pose

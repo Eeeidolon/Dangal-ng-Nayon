@@ -87,7 +87,7 @@ func _init() -> void:
 		for n in 150:
 			var last := -1.0
 			for e in BoutSim.new([f, foe], n * 977 + 3).simulate().events:
-				if e.actor == 0 and e.effect in ["hit", "block", "dodge"] and not e.has("shove") and not e.has("beat"):
+				if e.actor == 0 and e.effect in ["hit", "block", "dodge"] and not e.has("shove"):
 					if not e.get("skill"):
 						tries += 1
 						hit += int(e.effect == "hit")

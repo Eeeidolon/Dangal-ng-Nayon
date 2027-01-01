@@ -74,7 +74,7 @@ func _init() -> void:
 						print("seed ", seed_value, " fighter ", i, " shows ", visible, " javelins, has ", owned, " at ", int(main.time))
 				if before[i]:
 					var moved: float = f.position.distance_to(before[i][0])
-					if moved > 25: # a sprint is about 20
+					if moved > 13:
 						bad += 1
 						print("seed ", seed_value, " ", main.picked, " fighter ", i, " jumps ", int(moved), " px at ", int(main.time))
 					jump = maxf(jump, moved)
